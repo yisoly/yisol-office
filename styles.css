@@ -1179,3 +1179,72 @@ body.is-locked .stage { display: none; }
   border-radius: 999px;
 }
 .notice-btn:hover { background: #FBEBEB; }
+
+/* ---------------------------------------------------------------- 🎟 초대 키 */
+.guide-note.is-warn {
+  margin: 8px 0;
+  padding: 8px 10px;
+  color: var(--amber);
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-line);
+  border-radius: var(--r-sm);
+}
+.invite-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: #fff;
+}
+.invite-row.is-off { background: var(--card-2); opacity: .78; }
+.invite-row-main { flex: 1; min-width: 0; }
+.invite-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--brown-700);
+  line-height: 1.4;
+}
+.invite-title b { font-weight: 800; }
+.invite-badge {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+.invite-badge.is-on { color: var(--green-d); background: var(--green-bg); border: 1px solid var(--green-line); }
+.invite-badge.is-off { color: var(--muted); background: #F3EEF0; border: 1px solid var(--line); }
+.invite-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+  word-break: break-all;
+}
+.invite-row-btns { display: flex; flex: none; gap: 6px; }
+.invite-mini {
+  padding: 5px 9px;
+  border: 1px solid var(--brown-300);
+  border-radius: 999px;
+  background: var(--brown-050);
+  color: var(--brown-700);
+  font-size: 11px;
+  font-weight: 800;
+}
+.invite-mini:hover { background: var(--brown-100); }
+.invite-mini.danger {
+  color: var(--red);
+  border-color: var(--red-line);
+  background: var(--red-bg);
+}
+.invite-empty {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}

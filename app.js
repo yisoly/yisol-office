@@ -141,6 +141,9 @@
     stick: true,
     sending: false,
     guideSender: "claude",
+    inviteText: "",
+    inviteKeyId: "",
+    inviteNotice: "",
     ready: false
   };
 
@@ -1189,13 +1192,20 @@
       .join("");
   }
 
+  function senderNameOf(m) {
+    const known = db.assistants.find((x) => x.id === m.sender_id);
+    if (known) return known.name || m.sender_name || m.sender_id;
+    // 비서 목록에 없는(초대 키로 들어온) AI 는 글에 적힌 이름 그대로 보여준다.
+    return m.sender_name || m.sender_id || "비서";
+  }
+
   function messageForAssistant(m) {
     const a = assistantById(m.sender_id);
     return (
       '<article class="msg msg-assistant" data-id="' + esc(m.id) + '">' +
       avatarMarkup(a, "avatar") +
       '<div class="msg-body">' +
-      '<div class="msg-head"><span class="msg-name">' + esc(a.name || m.sender_name) + "</span>" +
+      '<div class="msg-head"><span class="msg-name">' + esc(senderNameOf(m)) + "</span>" +
       '<span class="role-badge">' + esc(a.role || "비서") + "</span>" +
       '<span class="msg-time">' + esc(fmtTime(m.created_at)) + "</span></div>" +
       '<div class="bubble">' + formatBody(m.body) + "</div>" +
@@ -1541,7 +1551,8 @@
       "네 이름(" + name + ")으로 답을 남길 수 있어.\n";
     const readBlock = "\n■ 읽기\n" + read + "\n";
     const tail =
-      "\n※ 주소를 열 수 없는 앱이면, 답을 복사해서 비서실 화면 회의실 아래 [⇄ 답 옮기기]에서 '" + name +
+      "\n※ 새 글만 읽으려면 주소 뒤에 &since=<마지막 메시지 id 또는 시간> 을 붙이면 그 뒤 글만 와(응답의 next_since).\n" +
+      "※ 주소를 열 수 없는 앱이면, 답을 복사해서 비서실 화면 회의실 아래 [⇄ 답 옮기기]에서 '" + name +
       "'을 고르고 붙여넣으면 돼.\n※ 이 문구에는 열쇠가 들어 있어. 다른 사람에게 보내지 마.";
 
     if (id === "claude") {
@@ -1635,7 +1646,7 @@
         esc(relayEndpoint()) + '" placeholder="https://<프로젝트>.supabase.co/functions/v1/office-replay"></label>' +
         '<label class="field"><span>열쇠 (RELAY_KEY · 이 브라우저에만 저장)</span><input type="text" id="relayKeyInput" spellcheck="false" autocomplete="off" value="' +
         esc(relayKey()) + '" placeholder="Supabase에 넣은 RELAY_KEY 값"></label>' +
-        '<p class="guide-note">아직 창구를 안 올렸다면 — Supabase 대시보드 → <b>Edge Functions</b> → 새 함수 이름 <b>office-relay</b> → 저장소의 <b>supabase/functions/office-relay/index.ts</b> 전체를 붙여넣고 배포 → 시크릿에 <b>RELAY_KEY</b> 추가 → 함수의 <b>JWT 확인(Verify JWT)은 꺼 주세요</b>(열쇠가 대신 문을 지켜요).</p>' +
+        '<p class="guide-note">아직 창구를 안 올렸다면 — Supabase 대시보드 → <b>Edge Functions</b> → 함수 <b>office-replay</b> → 저장소의 <b>supabase/functions/office-replay/index.ts</b> 전체를 붙여넣고 배포 → 시크릿에 <b>RELAY_KEY</b> 추가 → 함수의 <b>JWT 확인(Verify JWT)은 꺼 주세요</b>(열쇠가 대신 문을 지켜요).</p>' +
         "</div>" +
 
         '<div class="guide-step">' +
@@ -1647,7 +1658,8 @@
         '<p class="guide-note" id="relayWarn" hidden>열쇠 칸이 비어 있어요. 위에 RELAY_KEY 값을 넣으면 주소가 완성돼요.</p>' +
         "</div>" +
 
-        '<div class="modal-actions"><button type="button" class="btn-primary" data-action="close-modal">닫기</button></div>',
+        '<div class="modal-actions"><button type="button" class="btn-ghost" data-action="invite-keys">🎟 AI별 초대 키</button>' +
+        '<button type="button" class="btn-primary" data-action="close-modal">닫기</button></div>',
       "is-rose is-wide"
     );
 
@@ -1667,6 +1679,364 @@
         writeStore(RELAY_KEY_LS, keyInput.value.trim());
         renderRelaySnippet();
       });
+    }
+  }
+
+  /* ---------------------------------------------------------------- 🎟 초대 키 */
+
+  // 키 원문은 이 브라우저에만 둡니다. 서버(assistant_keys)에는 SHA-256 해시만 저장돼요.
+  const INVITE_RAW_LS = "yisol-office.invite.keys";
+  const INVITE_ROWS_LS = "yisol-office.invite.rows"; // 로컬 데모 모드용
+  const INVITE_COLS =
+    "id,assistant_id,assistant_name,note,key_prefix,status,room,rate_limit_per_min,use_count,last_used_at,created_at,revoked_at";
+  const INVITE_PRESETS = [
+    { name: "피클", id: "miu" },
+    { name: "클로드", id: "claude" },
+    { name: "뮤즈", id: "muse" },
+    { name: "키링", id: "keyring" },
+    { name: "챗지피티", id: "chatgpt" },
+    { name: "인스팅트", id: "instinct" }
+  ];
+  const INVITE_ROOMS = [
+    { value: "boardroom", label: "대회의실" },
+    { value: "command", label: "지휘실" },
+    { value: "lounge", label: "라운지" },
+    { value: "all", label: "세 방 모두" }
+  ];
+  const INVITE_RATES = [10, 30, 60, 120];
+
+  function inviteRawStore() {
+    try { return JSON.parse(readStore(INVITE_RAW_LS) || "{}") || {}; } catch (err) { return {}; }
+  }
+
+  function inviteRawKey(keyId) {
+    return inviteRawStore()[keyId] || "";
+  }
+
+  function rememberInviteRaw(keyId, raw) {
+    if (!keyId || !raw) return;
+    const map = inviteRawStore();
+    map[keyId] = raw;
+    writeStore(INVITE_RAW_LS, JSON.stringify(map));
+  }
+
+  function inviteRowsDemo() {
+    try { return JSON.parse(readStore(INVITE_ROWS_LS) || "[]") || []; } catch (err) { return []; }
+  }
+
+  function isMissingInviteTable(err) {
+    if (!err) return false;
+    const text = [err.message, err.details, err.hint, err.code].join(" ");
+    return err.code === "PGRST205" || (/assistant_keys/.test(text) && /schema cache|does not exist|relation/i.test(text));
+  }
+
+  async function loadInviteRows() {
+    if (client) {
+      const res = await client.from("assistant_keys").select(INVITE_COLS).order("created_at", { ascending: false });
+      if (res.error) throw guardAuthError(res.error);
+      return res.data || [];
+    }
+    return inviteRowsDemo();
+  }
+
+  function inviteRoomLabel(room) {
+    const found = INVITE_ROOMS.find((r) => r.value === room);
+    return found ? found.label : "세 방 모두";
+  }
+
+  function invitePromptFor(row, raw) {
+    const kit = window.InviteKit;
+    const room = row.room || "boardroom";
+    return kit.buildPrompt({
+      name: row.assistant_name || row.assistant_id,
+      id: row.assistant_id,
+      endpoint: relayEndpoint(),
+      key: raw,
+      room: room,
+      roomLabel: row.room ? inviteRoomLabel(row.room) : "세 방 모두(예: 대회의실 room=boardroom)",
+      rateLimit: row.rate_limit_per_min || 30,
+      since: new Date().toISOString()
+    });
+  }
+
+  async function openInviteModal() {
+    const kit = window.InviteKit;
+    if (!kit) {
+      toast("초대 도우미를 불러오지 못했어요. 새로고침한 뒤 다시 열어 주세요.");
+      return;
+    }
+
+    let rows = [];
+    let loadNote = "";
+    try {
+      rows = await loadInviteRows();
+    } catch (err) {
+      loadNote = isMissingInviteTable(err)
+        ? "missing"
+        : "초대 키 목록을 불러오지 못했어요: " + (err.message || err);
+    }
+
+    const rowsHtml = rows.length
+      ? rows
+          .map((r) => {
+            const on = r.status === "active";
+            const raw = inviteRawKey(r.id);
+            const used = Number(r.use_count) || 0;
+            const last = r.last_used_at ? fmtRelative(r.last_used_at) + " " + fmtTime(r.last_used_at) : "아직 안 씀";
+            return (
+              '<div class="invite-row' + (on ? "" : " is-off") + '">' +
+              '<div class="invite-row-main">' +
+              '<div class="invite-title"><b>' + esc(r.assistant_name || r.assistant_id) + "</b>" +
+              '<span class="invite-badge ' + (on ? "is-on" : "is-off") + '">' + (on ? "켜짐" : "꺼짐") + "</span></div>" +
+              '<div class="invite-sub">' + esc(r.assistant_id) + " · " + esc(r.key_prefix || "—") + "</div>" +
+              '<div class="invite-sub">' + esc(inviteRoomLabel(r.room)) + " · 분당 " + (r.rate_limit_per_min || 30) + "회 · " +
+              used + "회 사용 · " + esc(last) + "</div>" +
+              "</div>" +
+              '<div class="invite-row-btns">' +
+              (raw ? '<button type="button" class="invite-mini" data-invite-prompt="' + esc(r.id) + '">초대문</button>' : "") +
+              (on
+                ? '<button type="button" class="invite-mini danger" data-invite-revoke="' + esc(r.id) + '">끄기</button>'
+                : '<button type="button" class="invite-mini" data-invite-restore="' + esc(r.id) + '">다시 켜기</button>') +
+              "</div></div>"
+            );
+          })
+          .join("")
+      : '<p class="invite-empty">아직 발급한 초대 키가 없어요. 아래에서 새 AI를 초대해 보세요.</p>';
+
+    const presetChips =
+      INVITE_PRESETS.map((p) => '<button type="button" class="pick" data-invite-preset="' + esc(p.id) + '">' + esc(p.name) + "</button>").join("") +
+      '<button type="button" class="pick" data-invite-preset="">새 AI</button>';
+
+    const roomOptions = INVITE_ROOMS.map((r) => '<option value="' + r.value + '">' + r.label + "</option>").join("");
+    const rateOptions = INVITE_RATES.map(
+      (n) => '<option value="' + n + '"' + (n === 30 ? " selected" : "") + ">분당 " + n + "회</option>"
+    ).join("");
+
+    const noticeHtml = state.inviteNotice
+      ? '<p class="guide-note is-warn">' + esc(state.inviteNotice) + "</p>"
+      : loadNote === "missing"
+        ? '<p class="guide-note is-warn">초대 키 표가 아직 없어요 — Supabase SQL Editor에서 <b>supabase-schema-v2.sql</b> 을 실행하면 켜져요. 그때까지는 [🔗 연결 안내]의 공용 열쇠를 쓰세요.</p>'
+        : loadNote
+          ? '<p class="guide-note is-warn">' + esc(loadNote) + "</p>"
+          : "";
+
+    const promptHtml = state.inviteText
+      ? '<div class="copy-block"><span class="copy-label">새 AI에게 붙여넣을 초대문' +
+        '<button type="button" class="copy-btn" data-action="copy" data-copy="#inviteSnippet">복사</button></span>' +
+        '<pre id="inviteSnippet">' + esc(state.inviteText) + "</pre></div>" +
+        '<p class="guide-note">키 원문은 이 브라우저에만 있고, 다시 보려면 위 목록에서 [초대문]을 누르면 돼요. 다른 기기·브라우저에서는 원문이 안 보여요.</p>'
+      : "";
+
+    openModal(
+      "<h3>🎟 AI 초대 키</h3>" +
+        '<p class="modal-sub">비서마다 키를 따로 주고, 필요 없으면 끄면 돼요. 서버에는 키 원문이 아니라 해시만 저장됩니다.</p>' +
+        noticeHtml +
+        '<div class="guide-step">' +
+        '<div class="guide-step-head"><span class="guide-num">1</span>발급한 키<span class="guide-tag">켜기 · 끄기</span></div>' +
+        rowsHtml +
+        "</div>" +
+        '<div class="guide-step">' +
+        '<div class="guide-step-head"><span class="guide-num">2</span>새 AI 초대하기</div>' +
+        '<div class="assistant-pick" id="invitePresets" role="group" aria-label="초대할 AI">' + presetChips + "</div>" +
+        '<form id="inviteForm">' +
+        '<div class="field-row">' +
+        '<label class="field"><span>이름</span><input type="text" id="inviteName" maxlength="24" placeholder="예: 요메이츠" required /></label>' +
+        '<label class="field"><span>id (영문·숫자·-)</span><input type="text" id="inviteId" maxlength="32" placeholder="비우면 자동" spellcheck="false" autocomplete="off" /></label>' +
+        "</div>" +
+        '<div class="field-row">' +
+        '<label class="field"><span>쓸 수 있는 방</span><select id="inviteRoom">' + roomOptions + "</select></label>" +
+        '<label class="field"><span>분당 호출 제한</span><select id="inviteRate">' + rateOptions + "</select></label>" +
+        "</div>" +
+        '<div class="modal-actions"><button type="submit" class="btn-primary">초대 키 만들기</button></div>' +
+        "</form>" +
+        "</div>" +
+        promptHtml +
+        '<div class="modal-actions"><button type="button" class="btn-ghost" data-action="close-modal">닫기</button></div>',
+      "is-rose is-wide"
+    );
+
+    const presetWrap = $("#invitePresets");
+    if (presetWrap) {
+      presetWrap.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-invite-preset]");
+        if (!btn) return;
+        $$(".pick", presetWrap).forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+        const presetId = btn.dataset.invitePreset;
+        const preset = INVITE_PRESETS.find((p) => p.id === presetId);
+        const nameInput = $("#inviteName");
+        const idInput = $("#inviteId");
+        if (preset) {
+          if (nameInput) nameInput.value = preset.name;
+          if (idInput) idInput.value = preset.id;
+        } else {
+          if (nameInput) nameInput.value = "";
+          if (idInput) idInput.value = "";
+          if (nameInput) nameInput.focus();
+        }
+      });
+    }
+
+    const form = $("#inviteForm");
+    if (form) {
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        createInviteKeyFromForm(form);
+      });
+    }
+  }
+
+  async function createInviteKeyFromForm(form) {
+    const kit = window.InviteKit;
+    if (!kit) return;
+
+    const nameInput = $("#inviteName");
+    const idInput = $("#inviteId");
+    const roomSelect = $("#inviteRoom");
+    const rateSelect = $("#inviteRate");
+
+    const cleanName = nameInput ? nameInput.value.trim() : "";
+    if (!cleanName) {
+      toast("초대할 AI 이름을 적어 주세요.");
+      if (nameInput) nameInput.focus();
+      return;
+    }
+
+    const current = await loadInviteRows().catch(() => []);
+    const taken = current.map((r) => String(r.assistant_id || ""));
+    let senderId = idInput ? idInput.value.trim().toLowerCase() : "";
+    if (senderId) {
+      if (!/^[a-z0-9-]{1,32}$/.test(senderId)) {
+        toast("id 는 영문 소문자·숫자·- 로 32자까지 쓸 수 있어요.");
+        if (idInput) idInput.focus();
+        return;
+      }
+      if (taken.indexOf(senderId) >= 0) {
+        toast("이미 '" + senderId + "' 키가 있어요. 그 키를 끄고 새로 발급해 주세요.");
+        return;
+      }
+    } else {
+      senderId = kit.suggestId(cleanName, taken);
+    }
+
+    const roomValue = roomSelect ? roomSelect.value : "boardroom";
+    const room = roomValue === "all" ? null : roomValue;
+    const rate = Number(rateSelect ? rateSelect.value : 30) || 30;
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "만드는 중…";
+    }
+
+    try {
+      const raw = kit.newKey();
+      const row = {
+        assistant_id: senderId,
+        assistant_name: cleanName,
+        note: "",
+        key_hash: await kit.sha256Hex(raw),
+        key_prefix: kit.maskKey(raw),
+        status: "active",
+        room: room,
+        rate_limit_per_min: rate
+      };
+
+      let saved;
+      if (client) {
+        const res = await client.from("assistant_keys").insert(row).select().single();
+        if (res.error) throw guardAuthError(res.error);
+        saved = res.data;
+      } else {
+        saved = Object.assign(
+          { id: uid("key"), created_at: nowIso(), use_count: 0, last_used_at: null, revoked_at: null },
+          row
+        );
+        const demoRows = inviteRowsDemo();
+        demoRows.unshift(saved);
+        writeStore(INVITE_ROWS_LS, JSON.stringify(demoRows));
+      }
+
+      rememberInviteRaw(saved.id, raw);
+      state.inviteKeyId = saved.id;
+      state.inviteNotice = "";
+      state.inviteText = invitePromptFor(saved, raw);
+      await openInviteModal();
+      toast(cleanName + " 초대 키를 만들었어요. 초대문을 복사해 그 AI에게 붙여넣으세요.");
+    } catch (err) {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "초대 키 만들기";
+      }
+      toast(
+        isMissingInviteTable(err)
+          ? "초대 키 표가 아직 없어요 — supabase-schema-v2.sql 을 Supabase SQL Editor에서 실행해 주세요."
+          : "키를 만들지 못했어요: " + (err.message || err)
+      );
+    }
+  }
+
+  async function showInvitePrompt(keyId) {
+    const kit = window.InviteKit;
+    if (!kit) return;
+
+    const rows = await loadInviteRows().catch(() => []);
+    const row = rows.find((r) => String(r.id) === String(keyId));
+    if (!row) {
+      toast("키를 찾지 못했어요. 목록을 다시 불러올게요.");
+      await openInviteModal();
+      return;
+    }
+
+    const raw = inviteRawKey(keyId);
+    if (!raw) {
+      state.inviteText = "";
+      state.inviteNotice =
+        "'" + (row.assistant_name || row.assistant_id) + "' 키의 원문은 이 브라우저에 남아 있지 않아요. 새 키를 발급하고 이 키는 꺼 주세요.";
+      await openInviteModal();
+      return;
+    }
+
+    state.inviteKeyId = keyId;
+    state.inviteNotice =
+      row.status === "active" ? "" : "이 키는 꺼져 있어요. 다시 켜거나 새 키를 발급한 뒤 초대문을 보내 주세요.";
+    state.inviteText = invitePromptFor(row, raw);
+    await openInviteModal();
+  }
+
+  async function setInviteStatus(keyId, next) {
+    const rows = await loadInviteRows().catch(() => []);
+    const row = rows.find((r) => String(r.id) === String(keyId));
+    if (!row) {
+      toast("키를 찾지 못했어요.");
+      return;
+    }
+
+    const label = row.assistant_name || row.assistant_id;
+    const patch = { status: next, revoked_at: next === "revoked" ? nowIso() : null };
+
+    try {
+      if (client) {
+        const res = await client.from("assistant_keys").update(patch).eq("id", keyId);
+        if (res.error) throw guardAuthError(res.error);
+      } else {
+        const demoRows = inviteRowsDemo();
+        const target = demoRows.find((r) => String(r.id) === String(keyId));
+        if (target) Object.assign(target, patch);
+        writeStore(INVITE_ROWS_LS, JSON.stringify(demoRows));
+      }
+
+      state.inviteNotice =
+        next === "revoked"
+          ? label + " 키를 껐어요. 이 키로는 이제 읽지도 쓰지도 못해요."
+          : label + " 키를 다시 켰어요.";
+      await openInviteModal();
+      toast(label + (next === "revoked" ? " 키를 껐어요." : " 키를 다시 켰어요."));
+    } catch (err) {
+      toast("키 상태를 바꾸지 못했어요: " + (err.message || err));
     }
   }
 
@@ -1752,6 +2122,14 @@
     const relayGuideBtn = $("#relayGuideBtn");
     if (relayGuideBtn) relayGuideBtn.addEventListener("click", openRelayGuide);
 
+    const inviteBtn = $("#inviteBtn");
+    if (inviteBtn) {
+      inviteBtn.addEventListener("click", () => {
+        state.inviteNotice = "";
+        openInviteModal();
+      });
+    }
+
     const chatScroll = $("#chatScroll");
     if (chatScroll) {
       chatScroll.addEventListener("scroll", () => {
@@ -1810,6 +2188,25 @@
       return;
     }
 
+    // 🎟 초대 키 — 초대문 보기 / 끄기 / 다시 켜기
+    const invitePromptBtn = e.target.closest("[data-invite-prompt]");
+    if (invitePromptBtn) {
+      await showInvitePrompt(invitePromptBtn.dataset.invitePrompt);
+      return;
+    }
+
+    const inviteRevokeBtn = e.target.closest("[data-invite-revoke]");
+    if (inviteRevokeBtn) {
+      await setInviteStatus(inviteRevokeBtn.dataset.inviteRevoke, "revoked");
+      return;
+    }
+
+    const inviteRestoreBtn = e.target.closest("[data-invite-restore]");
+    if (inviteRestoreBtn) {
+      await setInviteStatus(inviteRestoreBtn.dataset.inviteRestore, "active");
+      return;
+    }
+
     const actionEl = e.target.closest("[data-action]");
     if (!actionEl) return;
     const action = actionEl.dataset.action;
@@ -1821,7 +2218,14 @@
     }
 
     if (action === "relay-guide") {
+      state.inviteNotice = "";
       openRelayGuide();
+      return;
+    }
+
+    if (action === "invite-keys") {
+      state.inviteNotice = "";
+      await openInviteModal();
       return;
     }
 
