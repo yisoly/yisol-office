@@ -46,7 +46,11 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
 
   // 첫 화면에 초대 키로 들어온(비서 목록에 없는) AI의 글이 이미 있다고 가정
   const stored = {
-    assistants: [{ id: "miu", name: "피클", role: "메인비서", avatar: "assets/avatars/miu.jpg", accent: "#7B4B24", status: "on", areas: [], summary: "", sort_order: 1 }],
+    assistants: [
+      { id: "miu", name: "피클", role: "메인비서", avatar: "assets/avatars/miu.jpg", accent: "#7B4B24", status: "on", areas: [], summary: "", sort_order: 1 },
+      // Supabase assistants 표에 남아 있는 키링 행 — 목록·집계에서 빠져야 한다.
+      { id: "keyring", name: "키링", role: "서브비서", avatar: "assets/avatars/keyring-v3.jpg", accent: "#3E8E7E", status: "on", areas: [], summary: "", sort_order: 4 },
+    ],
     messages: [
       { id: "m1", room: "boardroom", sender_id: "yomates", sender_name: "요메이츠", role: "assistant", kind: "text", body: "요메이츠가 보낸 첫 보고", recipient: "all", created_at: new Date().toISOString() },
       // 키링은 2026-12-02 제외 — DB에 남은 과거 글은 이름이 비지 않고 그대로 보여야 한다.
@@ -80,6 +84,8 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   ok("대회의실 상태줄이 ON 7명", roomStatus.includes("ON 7명"), roomStatus);
   ok("제외한 키링의 과거 글이 이름과 함께 보인다", chatText.includes("키링") && chatText.includes("지난주 배송 3건"), chatText.slice(0, 200));
   ok("받는 비서 목록에 키링이 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("키링"));
+  const savedAfter = JSON.parse(win.localStorage.getItem("yisol-office.v1") || "{}");
+  ok("저장된 비서 목록에서도 키링 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "keyring"));
 
   const click = (selector: string) => {
     const el = doc.querySelector(selector);
