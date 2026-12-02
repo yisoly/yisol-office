@@ -38,7 +38,7 @@ Deno.test("초대 키 도우미", async () => {
   ok("마스킹은 앞 9자 + … + 뒤 4자", Kit.maskKey("ysk_abcd1234efgh5678") === "ysk_abcd1…5678", Kit.maskKey("ysk_abcd1234efgh5678"));
 
   // id 제안
-  ok("영문 이름은 그대로 id", Kit.suggestId("BrowserOS", []) === "browseros", Kit.suggestId("BrowserOS", []));
+  ok("영문 이름은 그대로 id", Kit.suggestId("Gemini", []) === "gemini", Kit.suggestId("Gemini", []));
   ok("한글 이름은 ai- 로 시작", /^ai-[0-9a-f]{6}$/.test(Kit.suggestId("요메이츠", [])), Kit.suggestId("요메이츠", []));
   ok("이미 쓰는 id 는 피한다", Kit.suggestId("요메이츠", ["ai-", "요메이츠"]).startsWith("ai-"));
   ok("예약어는 id 로 안 쓴다", Kit.suggestId("system", []) !== "system", Kit.suggestId("system", []));

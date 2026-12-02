@@ -50,11 +50,15 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
       { id: "miu", name: "피클", role: "메인비서", avatar: "assets/avatars/miu.jpg", accent: "#7B4B24", status: "on", areas: [], summary: "", sort_order: 1 },
       // Supabase assistants 표에 남아 있는 키링 행 — 목록·집계에서 빠져야 한다.
       { id: "keyring", name: "키링", role: "서브비서", avatar: "assets/avatars/keyring-v3.jpg", accent: "#3E8E7E", status: "on", areas: [], summary: "", sort_order: 4 },
+      // BrowserOS 도 2026-12-02 제외 — 같은 방식으로 목록에서 빠져야 한다.
+      { id: "browseros", name: "BrowserOS", role: "브라우저", avatar: "assets/avatars/browseros.jpg", accent: "#475569", status: "on", areas: [], summary: "", sort_order: 7 },
     ],
     messages: [
       { id: "m1", room: "boardroom", sender_id: "yomates", sender_name: "요메이츠", role: "assistant", kind: "text", body: "요메이츠가 보낸 첫 보고", recipient: "all", created_at: new Date().toISOString() },
       // 키링은 2026-12-02 제외 — DB에 남은 과거 글은 이름이 비지 않고 그대로 보여야 한다.
       { id: "m0", room: "boardroom", sender_id: "keyring", sender_name: "", role: "assistant", kind: "text", body: "지난주 배송 3건 정리 마무리했어요", recipient: "all", created_at: new Date(Date.now() - 3600_000).toISOString() },
+      // BrowserOS 도 같은 날 제외 — 이름 표기가 없어도 폴백 프로필(이름·역할)로 보여야 한다.
+      { id: "m2", room: "boardroom", sender_id: "browseros", sender_name: "", role: "assistant", kind: "text", body: "브라우저 세션 점검 마쳤어요", recipient: "all", created_at: new Date(Date.now() - 7200_000).toISOString() },
     ],
     tasks: [],
     memos: [],
@@ -81,11 +85,15 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   ok("비서 목록에 없는 AI 이름이 말풍선에 뜬다", chatText.includes("요메이츠"), chatText.slice(0, 120));
 
   const roomStatus = doc.querySelector("#roomStatus")?.textContent || "";
-  ok("대회의실 상태줄이 ON 7명", roomStatus.includes("ON 7명"), roomStatus);
+  ok("대회의실 상태줄이 ON 6명", roomStatus.includes("ON 6명"), roomStatus);
   ok("제외한 키링의 과거 글이 이름과 함께 보인다", chatText.includes("키링") && chatText.includes("지난주 배송 3건"), chatText.slice(0, 200));
+  ok("제외한 BrowserOS 과거 글이 이름·역할과 함께 보인다", chatText.includes("BrowserOS") && chatText.includes("브라우저 세션 점검") && chatText.includes("브라우저"), chatText.slice(0, 300));
   ok("받는 비서 목록에 키링이 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("키링"));
+  ok("받는 비서 목록에 BrowserOS 가 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("BrowserOS"));
   const savedAfter = JSON.parse(win.localStorage.getItem("yisol-office.v1") || "{}");
   ok("저장된 비서 목록에서도 키링 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "keyring"));
+  ok("저장된 비서 목록에서도 BrowserOS 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "browseros"));
+  ok("저장된 비서 목록이 여섯 명", (savedAfter.assistants || []).length === 6, JSON.stringify((savedAfter.assistants || []).map((a: any) => a.id)));
 
   const click = (selector: string) => {
     const el = doc.querySelector(selector);
@@ -99,8 +107,9 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   const modal = () => doc.querySelector("#modalRoot")?.textContent || "";
   ok("초대 모달이 열린다", modal().includes("AI 초대 키"), modal().slice(0, 80));
   ok("발급 전 안내 문구", modal().includes("아직 발급한 초대 키가 없어요"), modal().slice(0, 200));
-  ok("비서 7명 + 새 AI 칩", doc.querySelectorAll("#invitePresets .pick").length === 8, String(doc.querySelectorAll("#invitePresets .pick").length));
-  ok("초대 칩에 요메이츠·BrowserOS 포함", (doc.querySelector("#invitePresets")?.textContent || "").includes("요메이츠") && (doc.querySelector("#invitePresets")?.textContent || "").includes("BrowserOS"));
+  ok("비서 6명 + 새 AI 칩", doc.querySelectorAll("#invitePresets .pick").length === 7, String(doc.querySelectorAll("#invitePresets .pick").length));
+  ok("초대 칩에 요메이츠 포함", (doc.querySelector("#invitePresets")?.textContent || "").includes("요메이츠"));
+  ok("초대 칩에 BrowserOS 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("BrowserOS"), doc.querySelector("#invitePresets")?.textContent || "");
   ok("초대 칩에 키링 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("키링"), doc.querySelector("#invitePresets")?.textContent || "");
 
   // 이름·id 채우고 만들기
@@ -164,13 +173,24 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   // 새 AI(이름만) 발급 — id 자동 생성
   const nameInput3 = doc.querySelector("#inviteName") as unknown as HTMLInputElement;
   const idInput3 = doc.querySelector("#inviteId") as unknown as HTMLInputElement;
-  nameInput3.value = "BrowserOS";
+  nameInput3.value = "Gemini";
   idInput3.value = "";
   (doc.querySelector("#inviteForm") as unknown as HTMLFormElement)
     .dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
   await sleep(400);
   const rowsLast = JSON.parse(win.localStorage.getItem("yisol-office.invite.rows") || "[]");
-  ok("id 를 비우면 자동 생성", rowsLast.length === 2 && /^browseros$/.test(rowsLast[0].assistant_id), JSON.stringify(rowsLast.map((r: any) => r.assistant_id)));
+  ok("id 를 비우면 자동 생성", rowsLast.length === 2 && /^gemini$/.test(rowsLast[0].assistant_id), JSON.stringify(rowsLast.map((r: any) => r.assistant_id)));
+
+  // 제외된 비서 id 로는 초대 키를 만들 수 없다(서버도 403).
+  const nameInput4 = doc.querySelector("#inviteName") as unknown as HTMLInputElement;
+  const idInput4 = doc.querySelector("#inviteId") as unknown as HTMLInputElement;
+  nameInput4.value = "BrowserOS";
+  idInput4.value = "browseros";
+  (doc.querySelector("#inviteForm") as unknown as HTMLFormElement)
+    .dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+  await sleep(300);
+  const rowsRetired = JSON.parse(win.localStorage.getItem("yisol-office.invite.rows") || "[]");
+  ok("제외된 browseros 초대 키는 만들지 않는다", rowsRetired.length === 2 && !rowsRetired.some((r: any) => r.assistant_id === "browseros"), JSON.stringify(rowsRetired.map((r: any) => r.assistant_id)));
 
   console.log("");
   console.log("PASS " + pass + " / FAIL " + failures.length);

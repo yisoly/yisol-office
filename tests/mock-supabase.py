@@ -50,6 +50,9 @@ STORE = {
         # 2026-12-02 키링 제외 — 표에 행은 남아 있지만 비서 상태 목록에는 안 나와야 한다.
         {"id": "keyring", "name": "키링", "role": "서브비서", "status": "off", "summary": "배송·리마인드 정리", "sort_order": 4,
          "avatar": "assets/avatars/keyring-v3.jpg", "accent": "#3E8E7E", "areas": ["배송·구매"]},
+        # 2026-12-02 BrowserOS 제외 — 같은 방식(행은 남고 목록에서만 빠짐)
+        {"id": "browseros", "name": "BrowserOS", "role": "브라우저", "status": "off", "summary": "브라우저 세션 확인", "sort_order": 7,
+         "avatar": "assets/avatars/browseros.jpg", "accent": "#475569", "areas": ["브라우저 실행"]},
     ],
     "messages": [
         {"id": "11111111-1111-1111-1111-111111111111", "room": ROOM_A, "sender_id": "miu", "sender_name": "피클",
@@ -76,6 +79,10 @@ STORE = {
         {"id": "0a0a0a0a-0000-0000-0000-000000000004", "assistant_id": "instinct", "assistant_name": "인스팅트",
          "note": "지휘실 전용 · 분당 5회", "key_hash": sha256("ysk_room_instinct_key"), "key_prefix": "ysk_room…inct",
          "status": "active", "room": "command", "rate_limit_per_min": 5, "use_count": 0,
+         "last_used_at": None, "created_at": now_iso(-400), "revoked_at": None},
+        {"id": "0a0a0a0a-0000-0000-0000-000000000005", "assistant_id": "browseros", "assistant_name": "BrowserOS",
+         "note": "제외된 비서의 옛 키", "key_hash": sha256("ysk_room_browseros_key"), "key_prefix": "ysk_room…eros",
+         "status": "active", "room": "boardroom", "rate_limit_per_min": 30, "use_count": 0,
          "last_used_at": None, "created_at": now_iso(-400), "revoked_at": None},
     ],
 }

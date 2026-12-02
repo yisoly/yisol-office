@@ -150,9 +150,10 @@ def run_tests(fn_port, mock_port):
     check("ping 이름이 office-replay", body.get("relay") == "office-replay", body.get("relay"))
     check("miu 표시명이 피클", body.get("senders", {}).get("miu") == "피클", body.get("senders"))
     check("yomates 표시명이 요메이츠", body.get("senders", {}).get("yomates") == "요메이츠", body.get("senders"))
-    check("browseros 표시명이 BrowserOS", body.get("senders", {}).get("browseros") == "BrowserOS", body.get("senders"))
-    check("senders 7명", len(body.get("senders", {})) == 7, body.get("senders"))
+    check("senders 6명", len(body.get("senders", {})) == 6, body.get("senders"))
     check("senders 에 키링 없음", "keyring" not in body.get("senders", {}), body.get("senders"))
+    check("senders 에 BrowserOS 없음", "browseros" not in body.get("senders", {}), body.get("senders"))
+    check("남은 여섯 명 이름", set(body.get("senders", {})) == set(["miu", "claude", "muse", "chatgpt", "instinct", "yomates"]), body.get("senders"))
     check("actions 에 read/send/task/ping", set(["read", "send", "task", "ping"]).issubset(set(body.get("actions", []))), body.get("actions"))
     check("ping 에 version 표기", bool(body.get("version")), body.get("version"))
 
@@ -162,6 +163,7 @@ def run_tests(fn_port, mock_port):
     check("read(공용) 대화 두 건", "어제 저녁 보고" in txt and "스레드 초안 올렸어요" in txt)
     check("read(공용) 작업·상태 블록 유지", "[진행 중·대기 작업" in txt and "[비서 상태]" in txt)
     check("read(공용) 비서 상태에 키링 없음", "키링" not in txt, txt)
+    check("read(공용) 비서 상태에 BrowserOS 없음", "BrowserOS" not in txt, txt)
     check("read(공용) 안내에 since 예시", "since=<응답의 next_since>" in txt)
 
     st, js = http(url(key=master, action="read", format="json"))
@@ -180,8 +182,7 @@ def run_tests(fn_port, mock_port):
     check("send(공용) yomates 이름", (js.get("posted") or {}).get("sender_name") == "요메이츠", js.get("posted"))
 
     st, js = http(url(key=master, action="send", room="boardroom", sender="browseros", body="신입 BrowserOS 인사"))
-    check("send(공용) browseros 201", st == 201, st)
-    check("send(공용) browseros 이름", (js.get("posted") or {}).get("sender_name") == "BrowserOS", js.get("posted"))
+    check("send(공용) 제외된 browseros 는 400", st == 400, st)
 
     st, js = http(url(key=master, action="send", sender="nobody", body="x"))
     check("send(공용) 없는 sender 는 400", st == 400, st)
@@ -200,8 +201,7 @@ def run_tests(fn_port, mock_port):
     st, other = http(url(key=master, action="task", title="다른 제목 카드", assignee="muse"))
     check("task 다른 제목은 새로 생성 201", st == 201, st)
     st, js = http(url(key=master, action="task", title="브라우저 세션 점검", assignee="browseros"))
-    check("task 신입담당(browseros) 201", st == 201, st)
-    check("task 신입담당 이름", js.get("assignee") == "BrowserOS" and (js.get("task") or {}).get("assignee") == "browseros", js)
+    check("task 제외된 담당(browseros) 400", st == 400, st)
 
     print("\n[C] since 증분 읽기")
     msgs = dump()["messages"]
@@ -300,10 +300,13 @@ def run_tests(fn_port, mock_port):
     st, js = http(url(key="ysk_room_instinct_key", action="ping"))
     check("429 에 retry_after", st == 429 and isinstance(js.get("retry_after"), int), js)
 
-    print("\n[F-2] 제외된 비서(키링)의 옛 키")
+    print("\n[F-2] 제외된 비서(키링·BrowserOS)의 옛 키")
     st, js = http(url(key="ysk_room_keyring_key", action="ping"))
     check("키링 키는 403", st == 403, st)
     check("403 안내에 제외 문구", "제외" in json.dumps(js, ensure_ascii=False), js)
+    st, js = http(url(key="ysk_room_browseros_key", action="ping"))
+    check("BrowserOS 키는 403", st == 403, st)
+    check("BrowserOS 403 안내에 이름", "BrowserOS" in json.dumps(js, ensure_ascii=False), js)
 
     print("\n[G] 사용 기록 (last_used_at/use_count)")
     rows = [r for r in dump()["assistant_keys"] if r["assistant_id"] == "yomates"]
