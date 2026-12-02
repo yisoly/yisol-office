@@ -26,8 +26,8 @@
       id: "boardroom",
       icon: "🏛️",
       name: "대회의실",
-      desc: "여덟 비서가 모두 모이는 자리",
-      members: ["miu", "claude", "muse", "keyring", "chatgpt", "instinct", "yomates", "browseros"]
+      desc: "일곱 비서가 모두 모이는 자리",
+      members: ["miu", "claude", "muse", "chatgpt", "instinct", "yomates", "browseros"]
     },
     {
       id: "command",
@@ -41,16 +41,22 @@
       icon: "🛋️",
       name: "라운지",
       desc: "가볍게 이야기하는 방",
-      members: ["miu", "muse", "keyring", "chatgpt", "instinct"]
+      members: ["miu", "muse", "chatgpt", "instinct"]
     }
   ];
+
+  /* 공식 제외한 비서 (2026-12-02 · 키링).
+     목록·집계에서는 빼되, 이미 쌓인 과거 글·작업 카드가 이름 없이 깨지지 않도록
+     표시용 이름만 남겨 둡니다. */
+  const RETIRED_ASSISTANTS = ["keyring"];
+  const RETIRED_NAMES = { keyring: "키링" };
 
   /* 비서별 아바타 사진과, 사진이 안 뜰 때의 이모지 폴백 */
   const AVATAR_EMOJI = {
     miu: "🐈‍⬛",
     claude: "✦",
     muse: "🎧",
-    keyring: "🔑",
+    keyring: "🔑", // 제외된 비서 — 과거 글 표시용
     chatgpt: "💬",
     instinct: "⚡",
     yomates: "🤝",
@@ -92,17 +98,6 @@
       sort_order: 3
     },
     {
-      id: "keyring",
-      name: "키링",
-      role: "서브비서",
-      avatar: "assets/avatars/keyring-v3.jpg",
-      accent: "#3E8E7E",
-      status: "on",
-      areas: ["배송·구매", "생활 리마인드", "기록 정리"],
-      summary: "이번 주 도착 예정 배송 3건 정리",
-      sort_order: 4
-    },
-    {
       id: "chatgpt",
       name: "챗지피티",
       role: "서브비서",
@@ -111,7 +106,7 @@
       status: "on",
       areas: ["자료 조사", "초안 작성", "아이디어"],
       summary: "연말정산 바뀐 항목 조사 중",
-      sort_order: 5
+      sort_order: 4
     },
     {
       id: "instinct",
@@ -122,29 +117,29 @@
       status: "on",
       areas: ["교본·자료 정리", "지식 베이스", "아이디어"],
       summary: "냥리빙 운영 교본 최신본으로 정리 중",
-      sort_order: 6
+      sort_order: 5
     },
     {
       id: "yomates",
       name: "요메이츠",
       role: "서브비서 · 맥 에이전트",
-      avatar: "🤝",
+      avatar: "assets/avatars/yomates.jpg",
       accent: "#2F6FED",
       status: "on",
       areas: ["스레드 리서치", "맥 루틴 자동화", "요약·정리"],
       summary: "스레드 홈 추천 피드 5건 훑는 중",
-      sort_order: 7
+      sort_order: 6
     },
     {
       id: "browseros",
       name: "BrowserOS",
       role: "서브비서 · 브라우저 실무",
-      avatar: "🌐",
+      avatar: "assets/avatars/browseros.jpg",
       accent: "#475569",
       status: "on",
       areas: ["브라우저 실행", "사이트 로그인 작업", "페이지 읽기"],
       summary: "네이버·스레드 로그인 상태 확인 완료",
-      sort_order: 8
+      sort_order: 7
     }
   ];
 
@@ -279,7 +274,7 @@
     return (
       db.assistants.find((a) => a.id === id) || {
         id: id,
-        name: id,
+        name: RETIRED_NAMES[id] || id,
         role: "비서",
         avatar: "🤖",
         accent: "#7B4B24",
@@ -370,7 +365,7 @@
       );
 
     const messages = [
-      m("boardroom", "system", 250, "오늘의 대회의실 — 여덟 비서가 모두 들어와 있어요.", { kind: "system", role: "system" }),
+      m("boardroom", "system", 250, "오늘의 대회의실 — 일곱 비서가 모두 들어와 있어요.", { kind: "system", role: "system" }),
 
       m(
         "boardroom",
@@ -580,7 +575,7 @@
 
   function assistantNameFromSeed(id) {
     const found = ASSISTANT_SEED.find((a) => a.id === id);
-    return found ? found.name : id;
+    return found ? found.name : RETIRED_NAMES[id] || id;
   }
 
   /* ---------------------------------------------------------------- 저장소 */
@@ -620,13 +615,22 @@
     db.memos = data.memos.slice();
 
     try {
+      const dropped = dropRetiredAssistants();
       const synced = syncSeedAssistants();
       let extra = refreshSeedWording();
       if (!fresh && synced.added.length) extra = announceJoined(synced.added) || extra;
-      if (fresh || synced.changed || extra) persistLocal();
+      if (fresh || synced.changed || extra || dropped) persistLocal();
     } catch (err) {
       /* 저장된 데이터가 예상과 달라도 화면은 그대로 뜨게 둔다 */
     }
+  }
+
+  // 공식 제외한 비서(키링)는 assistants 표에 행이 남아 있어도 화면 목록·집계에서는 뺀다.
+  // (그 비서가 남긴 과거 글은 sender_name · RETIRED_NAMES 로 이름을 그대로 보여준다)
+  function dropRetiredAssistants() {
+    const before = db.assistants.length;
+    db.assistants = db.assistants.filter((a) => RETIRED_ASSISTANTS.indexOf(a.id) === -1);
+    return db.assistants.length !== before;
   }
 
   // 예전에 저장된 데모 데이터에도 새로 합류한 비서가 빠지지 않게 맞춰준다.
@@ -657,11 +661,13 @@
     return { changed: changed, added: added };
   }
 
-  // 예전 시드 문구(‘다섯 비서’ · ‘여섯 비서’)는 인원에 맞게 고쳐 쓴다.
+  // 예전 시드 문구(‘다섯 · 여섯 · 여덟 비서’)는 지금 인원(일곱)에 맞게 고쳐 쓴다.
   function refreshSeedWording() {
+    const now = "오늘의 대회의실 — 일곱 비서가 모두 들어와 있어요.";
     const upgrades = {
-      "오늘의 대회의실 — 다섯 비서가 모두 들어와 있어요.": "오늘의 대회의실 — 여섯 비서가 모두 들어와 있어요.",
-      "오늘의 대회의실 — 여섯 비서가 모두 들어와 있어요.": "오늘의 대회의실 — 여덟 비서가 모두 들어와 있어요."
+      "오늘의 대회의실 — 다섯 비서가 모두 들어와 있어요.": now,
+      "오늘의 대회의실 — 여섯 비서가 모두 들어와 있어요.": now,
+      "오늘의 대회의실 — 여덟 비서가 모두 들어와 있어요.": now
     };
     let touched = false;
     db.messages.forEach((m) => {
@@ -941,6 +947,7 @@
     db.tasks = results[1].data || [];
     db.assistants = results[2].data || [];
     db.memos = results[3].data || [];
+    dropRetiredAssistants();
   }
 
   // 로그인한 세션으로 비서실을 연다.
@@ -1109,6 +1116,7 @@
 
   function applyRow(table, row) {
     if (!row || !row.id) return;
+    if (table === "assistants" && RETIRED_ASSISTANTS.indexOf(row.id) !== -1) return;
     const list = db[table];
     const idx = list.findIndex((item) => item.id === row.id);
     if (idx >= 0) list[idx] = Object.assign({}, list[idx], row);
@@ -1265,8 +1273,8 @@
   function senderNameOf(m) {
     const known = db.assistants.find((x) => x.id === m.sender_id);
     if (known) return known.name || m.sender_name || m.sender_id;
-    // 비서 목록에 없는(초대 키로 들어온) AI 는 글에 적힌 이름 그대로 보여준다.
-    return m.sender_name || m.sender_id || "비서";
+    // 비서 목록에 없는(초대 키로 들어온·제외된) AI 는 글에 적힌 이름 그대로 보여준다.
+    return m.sender_name || RETIRED_NAMES[m.sender_id] || m.sender_id || "비서";
   }
 
   function messageForAssistant(m) {
@@ -1703,7 +1711,7 @@
 
     openModal(
       "<h3>🔗 비서 연결 안내</h3>" +
-        '<p class="modal-sub">뮤즈·키링·인스팅트·클로드·챗지피티가 비서실을 읽고 답을 남기는 두 가지 길이에요.</p>' +
+        '<p class="modal-sub">뮤즈·챗지피티·인스팅트·클로드·요메이츠·BrowserOS가 비서실을 읽고 답을 남기는 두 가지 길이에요.</p>' +
 
         '<div class="guide-step">' +
         '<div class="guide-step-head"><span class="guide-num">1</span>답 옮기기<span class="guide-tag">준비 없이 바로</span></div>' +
@@ -1764,7 +1772,6 @@
     { name: "피클", id: "miu" },
     { name: "클로드", id: "claude" },
     { name: "뮤즈", id: "muse" },
-    { name: "키링", id: "keyring" },
     { name: "챗지피티", id: "chatgpt" },
     { name: "인스팅트", id: "instinct" },
     { name: "요메이츠", id: "yomates" },

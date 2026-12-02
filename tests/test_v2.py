@@ -151,7 +151,8 @@ def run_tests(fn_port, mock_port):
     check("miu 표시명이 피클", body.get("senders", {}).get("miu") == "피클", body.get("senders"))
     check("yomates 표시명이 요메이츠", body.get("senders", {}).get("yomates") == "요메이츠", body.get("senders"))
     check("browseros 표시명이 BrowserOS", body.get("senders", {}).get("browseros") == "BrowserOS", body.get("senders"))
-    check("senders 8명", len(body.get("senders", {})) == 8, body.get("senders"))
+    check("senders 7명", len(body.get("senders", {})) == 7, body.get("senders"))
+    check("senders 에 키링 없음", "keyring" not in body.get("senders", {}), body.get("senders"))
     check("actions 에 read/send/task/ping", set(["read", "send", "task", "ping"]).issubset(set(body.get("actions", []))), body.get("actions"))
     check("ping 에 version 표기", bool(body.get("version")), body.get("version"))
 
@@ -160,6 +161,7 @@ def run_tests(fn_port, mock_port):
     check("read(공용) 방 이름", "이솔 비서실 · 대회의실" in txt, txt[:80])
     check("read(공용) 대화 두 건", "어제 저녁 보고" in txt and "스레드 초안 올렸어요" in txt)
     check("read(공용) 작업·상태 블록 유지", "[진행 중·대기 작업" in txt and "[비서 상태]" in txt)
+    check("read(공용) 비서 상태에 키링 없음", "키링" not in txt, txt)
     check("read(공용) 안내에 since 예시", "since=<응답의 next_since>" in txt)
 
     st, js = http(url(key=master, action="read", format="json"))
@@ -285,18 +287,23 @@ def run_tests(fn_port, mock_port):
 
     st, js = http(base, method="POST", body={"key": master, "action": "send", "sender": "muse", "body": "POST JSON 으로 보낸 글"})
     check("POST JSON send 201", st == 201, st)
-    st, js = http(base, method="POST", body={"key": "ysk_test_yomates_key", "action": "send", "sender": "keyring", "body": "초대키 POST"})
+    st, js = http(base, method="POST", body={"key": "ysk_test_yomates_key", "action": "send", "sender": "claude", "body": "초대키 POST"})
     check("POST JSON 초대키 send 201", st == 201 and js.get("sender") == "yomates", js.get("sender"))
 
-    print("\n[F] 호출 제한 (키링 키 = 분당 5회, 지휘실 전용)")
+    print("\n[F] 호출 제한 (인스팅트 키 = 분당 5회, 지휘실 전용)")
     results = []
     for i in range(6):
-        st, _ = http(url(key="ysk_room_keyring_key", action="ping"))
+        st, _ = http(url(key="ysk_room_instinct_key", action="ping"))
         results.append(st)
     check("앞 5회는 통과", results[:5] == [200] * 5, results)
     check("6번째는 429", results[5] == 429, results)
-    st, js = http(url(key="ysk_room_keyring_key", action="ping"))
+    st, js = http(url(key="ysk_room_instinct_key", action="ping"))
     check("429 에 retry_after", st == 429 and isinstance(js.get("retry_after"), int), js)
+
+    print("\n[F-2] 제외된 비서(키링)의 옛 키")
+    st, js = http(url(key="ysk_room_keyring_key", action="ping"))
+    check("키링 키는 403", st == 403, st)
+    check("403 안내에 제외 문구", "제외" in json.dumps(js, ensure_ascii=False), js)
 
     print("\n[G] 사용 기록 (last_used_at/use_count)")
     rows = [r for r in dump()["assistant_keys"] if r["assistant_id"] == "yomates"]

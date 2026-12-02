@@ -20,7 +20,7 @@
 create extension if not exists "pgcrypto";
 
 -- ---------------------------------------------------------------------------
--- 1) assistants : 비서 8명의 상태·담당 영역
+-- 1) assistants : 비서 7명의 상태·담당 영역
 -- ---------------------------------------------------------------------------
 create table if not exists public.assistants (
   id          text primary key,
@@ -198,24 +198,29 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 시드: 비서 8명
+-- 시드: 비서 7명
 -- ---------------------------------------------------------------------------
 insert into public.assistants (id, name, role, avatar, accent, status, areas, summary, sort_order)
 values
   ('miu',     '피클',    '메인비서',               'assets/avatars/miu.jpg', '#7B4B24', 'on', array['일정·브리핑','쿠팡·쇼핑','전화·예약','기억과 기록'], '비서실 문을 열었어요', 1),
   ('claude',  '클로드',  '맥 실무비서 · ai-office', 'assets/avatars/claude.jpg',      '#C96442', 'on', array['회계·급여','문서·계약','인사'], '맥 작업 공간에서 대기 중', 2),
   ('muse',    '뮤즈',    '서브비서',               'assets/avatars/muse.jpg',     '#7A6BB5', 'on', array['블로그·콘텐츠','리서치','체험단'], '콘텐츠 초안 준비 중', 3),
-  ('keyring', '키링',    '서브비서',               'assets/avatars/keyring-v3.jpg',     '#3E8E7E', 'on', array['배송·구매','생활 리마인드','기록 정리'], '배송·리마인드 정리 중', 4),
-  ('chatgpt', '챗지피티', '서브비서',              'assets/avatars/chatgpt.jpg',     '#10A37F', 'on', array['자료 조사','초안 작성','아이디어'], '자료 조사 대기 중', 5),
-  ('instinct', '인스팅트', '서브비서 · 교본 보관',   'assets/avatars/instinct-v3.jpg',     '#B8860B', 'on', array['교본·자료 정리','지식 베이스','아이디어'], '교본 최신본 정리 중', 6),
-  ('yomates',   '요메이츠',  '서브비서 · 맥 에이전트', '🤝', '#2F6FED', 'on', array['스레드 리서치','맥 루틴 자동화','요약·정리'], '스레드 홈 추천 피드 훑는 중', 7),
-  ('browseros', 'BrowserOS', '서브비서 · 브라우저 실무', '🌐', '#475569', 'on', array['브라우저 실행','사이트 로그인 작업','페이지 읽기'], '브라우저 세션 확인 중', 8)
+  ('chatgpt', '챗지피티', '서브비서',              'assets/avatars/chatgpt.jpg',     '#10A37F', 'on', array['자료 조사','초안 작성','아이디어'], '자료 조사 대기 중', 4),
+  ('instinct', '인스팅트', '서브비서 · 교본 보관',   'assets/avatars/instinct-v3.jpg',     '#B8860B', 'on', array['교본·자료 정리','지식 베이스','아이디어'], '교본 최신본 정리 중', 5),
+  ('yomates',   '요메이츠',  '서브비서 · 맥 에이전트', 'assets/avatars/yomates.jpg', '#2F6FED', 'on', array['스레드 리서치','맥 루틴 자동화','요약·정리'], '스레드 홈 추천 피드 훑는 중', 6),
+  ('browseros', 'BrowserOS', '서브비서 · 브라우저 실무', 'assets/avatars/browseros.jpg', '#475569', 'on', array['브라우저 실행','사이트 로그인 작업','페이지 읽기'], '브라우저 세션 확인 중', 7)
 on conflict (id) do nothing;
+
+-- 2026-12-02: 키링(keyring) 공식 제외 — 일곱 비서 체제
+-- 행은 지우지 않고(과거 글·기록 보존) 상태만 off 로 둔다. 화면 목록에서도 빠진다.
+update public.assistants
+set status = 'off', updated_at = now()
+where id = 'keyring';
 
 -- 시드: 첫 입장 메시지 (비어 있을 때만)
 insert into public.messages (room, sender_id, sender_name, role, kind, body)
 select 'boardroom', 'system', '비서실', 'system', 'system',
-       '이솔 비서실이 문을 열었어요 — 피클 · 클로드 · 뮤즈 · 키링 · 챗지피티 · 인스팅트 · 요메이츠 · BrowserOS가 들어와 있습니다.'
+       '이솔 비서실이 문을 열었어요 — 피클 · 클로드 · 뮤즈 · 챗지피티 · 인스팅트 · 요메이츠 · BrowserOS가 들어와 있습니다.'
 where not exists (select 1 from public.messages);
 
 -- 인스팅트 합류 안내 (이미 비서실을 쓰고 있던 경우에도 한 번만 남는다)

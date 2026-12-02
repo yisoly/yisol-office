@@ -49,6 +49,8 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
     assistants: [{ id: "miu", name: "피클", role: "메인비서", avatar: "assets/avatars/miu.jpg", accent: "#7B4B24", status: "on", areas: [], summary: "", sort_order: 1 }],
     messages: [
       { id: "m1", room: "boardroom", sender_id: "yomates", sender_name: "요메이츠", role: "assistant", kind: "text", body: "요메이츠가 보낸 첫 보고", recipient: "all", created_at: new Date().toISOString() },
+      // 키링은 2026-12-02 제외 — DB에 남은 과거 글은 이름이 비지 않고 그대로 보여야 한다.
+      { id: "m0", room: "boardroom", sender_id: "keyring", sender_name: "", role: "assistant", kind: "text", body: "지난주 배송 3건 정리 마무리했어요", recipient: "all", created_at: new Date(Date.now() - 3600_000).toISOString() },
     ],
     tasks: [],
     memos: [],
@@ -74,6 +76,11 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   const chatText = doc.querySelector("#chatList")?.textContent || "";
   ok("비서 목록에 없는 AI 이름이 말풍선에 뜬다", chatText.includes("요메이츠"), chatText.slice(0, 120));
 
+  const roomStatus = doc.querySelector("#roomStatus")?.textContent || "";
+  ok("대회의실 상태줄이 ON 7명", roomStatus.includes("ON 7명"), roomStatus);
+  ok("제외한 키링의 과거 글이 이름과 함께 보인다", chatText.includes("키링") && chatText.includes("지난주 배송 3건"), chatText.slice(0, 200));
+  ok("받는 비서 목록에 키링이 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("키링"));
+
   const click = (selector: string) => {
     const el = doc.querySelector(selector);
     if (!el) throw new Error("없는 요소: " + selector);
@@ -86,8 +93,9 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   const modal = () => doc.querySelector("#modalRoot")?.textContent || "";
   ok("초대 모달이 열린다", modal().includes("AI 초대 키"), modal().slice(0, 80));
   ok("발급 전 안내 문구", modal().includes("아직 발급한 초대 키가 없어요"), modal().slice(0, 200));
-  ok("비서 8명 + 새 AI 칩", doc.querySelectorAll("#invitePresets .pick").length === 9, String(doc.querySelectorAll("#invitePresets .pick").length));
+  ok("비서 7명 + 새 AI 칩", doc.querySelectorAll("#invitePresets .pick").length === 8, String(doc.querySelectorAll("#invitePresets .pick").length));
   ok("초대 칩에 요메이츠·BrowserOS 포함", (doc.querySelector("#invitePresets")?.textContent || "").includes("요메이츠") && (doc.querySelector("#invitePresets")?.textContent || "").includes("BrowserOS"));
+  ok("초대 칩에 키링 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("키링"), doc.querySelector("#invitePresets")?.textContent || "");
 
   // 이름·id 채우고 만들기
   const nameInput = doc.querySelector("#inviteName") as unknown as HTMLInputElement;

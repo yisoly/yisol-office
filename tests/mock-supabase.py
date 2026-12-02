@@ -47,6 +47,9 @@ STORE = {
          "avatar": "assets/avatars/miu.jpg", "accent": "#7B4B24", "areas": ["일정"]},
         {"id": "muse", "name": "뮤즈", "role": "서브비서", "status": "on", "summary": "초안 중", "sort_order": 3,
          "avatar": "assets/avatars/muse.jpg", "accent": "#7A6BB5", "areas": ["콘텐츠"]},
+        # 2026-12-02 키링 제외 — 표에 행은 남아 있지만 비서 상태 목록에는 안 나와야 한다.
+        {"id": "keyring", "name": "키링", "role": "서브비서", "status": "off", "summary": "배송·리마인드 정리", "sort_order": 4,
+         "avatar": "assets/avatars/keyring-v3.jpg", "accent": "#3E8E7E", "areas": ["배송·구매"]},
     ],
     "messages": [
         {"id": "11111111-1111-1111-1111-111111111111", "room": ROOM_A, "sender_id": "miu", "sender_name": "피클",
@@ -67,7 +70,11 @@ STORE = {
          "status": "revoked", "room": "boardroom", "rate_limit_per_min": 30, "use_count": 3,
          "last_used_at": now_iso(-900), "created_at": now_iso(-9000), "revoked_at": now_iso(-300)},
         {"id": "0a0a0a0a-0000-0000-0000-000000000003", "assistant_id": "keyring", "assistant_name": "키링",
-         "note": "지휘실 전용", "key_hash": sha256("ysk_room_keyring_key"), "key_prefix": "ysk_room…_key",
+         "note": "제외된 비서의 옛 키", "key_hash": sha256("ysk_room_keyring_key"), "key_prefix": "ysk_room…_key",
+         "status": "active", "room": "command", "rate_limit_per_min": 5, "use_count": 0,
+         "last_used_at": None, "created_at": now_iso(-400), "revoked_at": None},
+        {"id": "0a0a0a0a-0000-0000-0000-000000000004", "assistant_id": "instinct", "assistant_name": "인스팅트",
+         "note": "지휘실 전용 · 분당 5회", "key_hash": sha256("ysk_room_instinct_key"), "key_prefix": "ysk_room…inct",
          "status": "active", "room": "command", "rate_limit_per_min": 5, "use_count": 0,
          "last_used_at": None, "created_at": now_iso(-400), "revoked_at": None},
     ],
