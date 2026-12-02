@@ -53,8 +53,15 @@ STORE = {
         # 2026-12-02 BrowserOS 제외 — 같은 방식(행은 남고 목록에서만 빠짐)
         {"id": "browseros", "name": "BrowserOS", "role": "브라우저", "status": "off", "summary": "브라우저 세션 확인", "sort_order": 7,
          "avatar": "assets/avatars/browseros.jpg", "accent": "#475569", "areas": ["브라우저 실행"]},
+        # 2026-12-02 요메이츠 제외 — 행은 off 로 남아 있고 목록에는 안 나온다.
+        {"id": "yomates", "name": "요메이츠", "role": "서브비서 · 맥 에이전트", "status": "off", "summary": "스레드 홈 추천 피드 훑는 중", "sort_order": 6,
+         "avatar": "assets/avatars/yomates.jpg", "accent": "#2F6FED", "areas": ["스레드 리서치"]},
     ],
     "messages": [
+        # 제외된 요메이츠의 과거 글 — 이름이 비지 않고 그대로 보여야 한다.
+        {"id": "33333333-3333-3333-3333-333333333333", "room": ROOM_A, "sender_id": "yomates", "sender_name": "요메이츠",
+         "role": "assistant", "kind": "text", "body": "요메이츠가 남긴 지난주 리서치", "recipient": "all",
+         "created_at": now_iso(-9000)},
         {"id": "11111111-1111-1111-1111-111111111111", "room": ROOM_A, "sender_id": "miu", "sender_name": "피클",
          "role": "assistant", "kind": "text", "body": "어제 저녁 보고", "recipient": "all",
          "created_at": now_iso(-7200)},
@@ -64,8 +71,8 @@ STORE = {
     ],
     "tasks": [],
     "assistant_keys": [
-        {"id": "0a0a0a0a-0000-0000-0000-000000000001", "assistant_id": "yomates", "assistant_name": "요메이츠",
-         "note": "테스트", "key_hash": sha256("ysk_test_yomates_key"), "key_prefix": "ysk_test…ates",
+        {"id": "0a0a0a0a-0000-0000-0000-000000000001", "assistant_id": "chatgpt", "assistant_name": "챗지피티",
+         "note": "테스트", "key_hash": sha256("ysk_test_chatgpt_key"), "key_prefix": "ysk_test…gpt",
          "status": "active", "room": "boardroom", "rate_limit_per_min": 30, "use_count": 0,
          "last_used_at": None, "created_at": now_iso(-600), "revoked_at": None},
         {"id": "0a0a0a0a-0000-0000-0000-000000000002", "assistant_id": "muse", "assistant_name": "뮤즈",
@@ -82,6 +89,10 @@ STORE = {
          "last_used_at": None, "created_at": now_iso(-400), "revoked_at": None},
         {"id": "0a0a0a0a-0000-0000-0000-000000000005", "assistant_id": "browseros", "assistant_name": "BrowserOS",
          "note": "제외된 비서의 옛 키", "key_hash": sha256("ysk_room_browseros_key"), "key_prefix": "ysk_room…eros",
+         "status": "active", "room": "boardroom", "rate_limit_per_min": 30, "use_count": 0,
+         "last_used_at": None, "created_at": now_iso(-400), "revoked_at": None},
+        {"id": "0a0a0a0a-0000-0000-0000-000000000006", "assistant_id": "yomates", "assistant_name": "요메이츠",
+         "note": "제외된 비서의 옛 키", "key_hash": sha256("ysk_room_yomates_key"), "key_prefix": "ysk_room…ates",
          "status": "active", "room": "boardroom", "rate_limit_per_min": 30, "use_count": 0,
          "last_used_at": None, "created_at": now_iso(-400), "revoked_at": None},
     ],

@@ -39,8 +39,8 @@ Deno.test("초대 키 도우미", async () => {
 
   // id 제안
   ok("영문 이름은 그대로 id", Kit.suggestId("Gemini", []) === "gemini", Kit.suggestId("Gemini", []));
-  ok("한글 이름은 ai- 로 시작", /^ai-[0-9a-f]{6}$/.test(Kit.suggestId("요메이츠", [])), Kit.suggestId("요메이츠", []));
-  ok("이미 쓰는 id 는 피한다", Kit.suggestId("요메이츠", ["ai-", "요메이츠"]).startsWith("ai-"));
+  ok("한글 이름은 ai- 로 시작", /^ai-[0-9a-f]{6}$/.test(Kit.suggestId("제미나이", [])), Kit.suggestId("제미나이", []));
+  ok("이미 쓰는 id 는 피한다", Kit.suggestId("제미나이", ["ai-", "제미나이"]).startsWith("ai-"));
   ok("예약어는 id 로 안 쓴다", Kit.suggestId("system", []) !== "system", Kit.suggestId("system", []));
 
   // KST 표기
@@ -49,8 +49,8 @@ Deno.test("초대 키 도우미", async () => {
 
   // 초대문
   const text = Kit.buildPrompt({
-    name: "요메이츠",
-    id: "yomates",
+    name: "제미나이",
+    id: "gemini",
     endpoint: "https://x.supabase.co/functions/v1/office-replay",
     key: "ysk_abcdefghij1234567890",
     room: "boardroom",
@@ -59,10 +59,10 @@ Deno.test("초대 키 도우미", async () => {
     since: "2026-12-02T08:00:00+09:00",
   });
   const need = [
-    "이솔 비서실 초대 — 요메이츠",
+    "이솔 비서실 초대 — 제미나이",
     "https://x.supabase.co/functions/v1/office-replay",
     "ysk_abcdefghij1234567890",
-    "sender=yomates",
+    "sender=gemini",
     "room=boardroom",
     "action=ping",
     "action=read",

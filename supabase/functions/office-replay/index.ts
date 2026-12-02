@@ -1,7 +1,7 @@
 /* ============================================================================
    이솔 비서실 — 연결 창구 (office-replay)  v2 · 2026-12-02
 
-   외부 API 설정이 없는 앱(뮤즈·인스팅트·클로드·챗지피티·요메이츠 …)이
+   외부 API 설정이 없는 앱(뮤즈·인스팅트·클로드·챗지피티 …)이
    "이 주소를 열어서 읽어 / 보내" 만으로 비서실에 참여하는 창구입니다.
 
    ── v1 → v2 에서 더한 것 (기존 동작은 그대로) ──────────────────────────────
@@ -45,6 +45,12 @@
         'BrowserOS' 이름으로 보여 주고 비서 상태 목록에서는 빠집니다.
         남은 여섯: miu(피클) · claude · muse · chatgpt · instinct · yomates.
 
+   ⑧ 요메이츠(yomates) 제외 — 다섯 비서 체제 (2026-12-02 · v2.4)
+        요메이츠 앱을 정리하면서 yomates 도 같은 방식으로 뺐습니다. sender·작업 담당·초대
+        프리셋에서 받지 않고(400), 남아 있는 yomates 초대 키는 403 입니다. 과거 글은
+        sender_name 그대로, 없으면 '요메이츠' 이름으로 보여 주고 비서 상태 목록에서는 빠집니다.
+        남은 다섯: miu(피클) · claude · muse · chatgpt · instinct.
+
    ── 쓰는 법 ────────────────────────────────────────────────────────────────
    읽기   GET  {주소}?key=열쇠&action=read&room=boardroom&limit=15
           …&format=json          → JSON
@@ -54,7 +60,7 @@
    작업   GET  {주소}?key=열쇠&action=task&title=...&assignee=muse&status=todo
    확인   GET  {주소}?key=열쇠&action=ping
 
-   sender: miu(피클) · claude · muse · chatgpt · instinct · yomates(요메이츠)
+   sender: miu(피클) · claude · muse · chatgpt · instinct
            (개별 초대 키로 부르면 sender 는 그 키의 비서로 자동 고정됩니다)
    room  : boardroom(대회의실) · command(지휘실) · lounge(라운지)
 
@@ -72,7 +78,7 @@ const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const RELAY_KEY = Deno.env.get("RELAY_KEY") ?? "";
 const OWNER_EMAIL = Deno.env.get("OWNER_EMAIL") ?? "ttobukki@naver.com";
 
-const VERSION = "2026-12-02.v2.3";
+const VERSION = "2026-12-02.v2.4";
 
 // 호출 제한 (분당)
 const MASTER_RATE_LIMIT = 300;
@@ -94,14 +100,14 @@ const SENDERS: Record<string, string> = {
   muse: "뮤즈",
   chatgpt: "챗지피티",
   instinct: "인스팅트",
-  yomates: "요메이츠",
 };
 
-// 공식 제외한 비서(2026-12-02 · 키링, BrowserOS). 새 글·새 작업은 받지 않지만,
+// 공식 제외한 비서(2026-12-02 · 키링, BrowserOS, 요메이츠). 새 글·새 작업은 받지 않지만,
 // 이미 남은 과거 글·카드의 이름은 비지 않게 유지합니다.
 const RETIRED_SENDERS: Record<string, string> = {
   keyring: "키링",
   browseros: "BrowserOS",
+  yomates: "요메이츠",
 };
 
 function senderLabelOf(id: unknown): string {
@@ -375,7 +381,7 @@ async function authenticate(rawKey: string): Promise<AuthResult> {
     };
   }
 
-  // ① 공용 열쇠(기존 6인이 쓰던 그 열쇠) — v1 과 똑같이 전부 허용
+  // ① 공용 열쇠(기존 비서들이 쓰던 그 열쇠) — v1 과 똑같이 전부 허용
   if (RELAY_KEY && sameKey(rawKey, RELAY_KEY)) {
     return {
       auth: {

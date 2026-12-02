@@ -26,8 +26,8 @@
       id: "boardroom",
       icon: "🏛️",
       name: "대회의실",
-      desc: "여섯 비서가 모두 모이는 자리",
-      members: ["miu", "claude", "muse", "chatgpt", "instinct", "yomates"]
+      desc: "다섯 비서가 모두 모이는 자리",
+      members: ["miu", "claude", "muse", "chatgpt", "instinct"]
     },
     {
       id: "command",
@@ -45,13 +45,14 @@
     }
   ];
 
-  /* 공식 제외한 비서 (2026-12-02 · 키링 / BrowserOS).
+  /* 공식 제외한 비서 (2026-12-02 · 키링 / BrowserOS / 요메이츠).
      목록·집계에서는 빼되, 이미 쌓인 과거 글·작업 카드가 이름·얼굴 없이 깨지지 않도록
      표시용 이름과 사진만 남겨 둡니다. */
-  const RETIRED_ASSISTANTS = ["keyring", "browseros"];
+  const RETIRED_ASSISTANTS = ["keyring", "browseros", "yomates"];
   const RETIRED_PROFILES = {
     keyring: { name: "키링", role: "서브비서", avatar: "assets/avatars/keyring-v3.jpg", accent: "#3E8E7E" },
-    browseros: { name: "BrowserOS", role: "브라우저", avatar: "assets/avatars/browseros.jpg", accent: "#475569" }
+    browseros: { name: "BrowserOS", role: "브라우저", avatar: "assets/avatars/browseros.jpg", accent: "#475569" },
+    yomates: { name: "요메이츠", role: "서브비서", avatar: "assets/avatars/yomates.jpg", accent: "#2F6FED" }
   };
   function retiredProfile(id) {
     return RETIRED_PROFILES[id] || null;
@@ -65,7 +66,7 @@
     keyring: "🔑", // 제외된 비서 — 과거 글 표시용
     chatgpt: "💬",
     instinct: "⚡",
-    yomates: "🤝",
+    yomates: "🤝", // 제외된 비서 — 과거 글 표시용
     browseros: "🌐" // 제외된 비서 — 과거 글 표시용
   };
 
@@ -124,17 +125,6 @@
       areas: ["교본·자료 정리", "지식 베이스", "아이디어"],
       summary: "냥리빙 운영 교본 최신본으로 정리 중",
       sort_order: 5
-    },
-    {
-      id: "yomates",
-      name: "요메이츠",
-      role: "서브비서 · 맥 에이전트",
-      avatar: "assets/avatars/yomates.jpg",
-      accent: "#2F6FED",
-      status: "on",
-      areas: ["스레드 리서치", "맥 루틴 자동화", "요약·정리"],
-      summary: "스레드 홈 추천 피드 5건 훑는 중",
-      sort_order: 6
     }
   ];
 
@@ -361,7 +351,7 @@
       );
 
     const messages = [
-      m("boardroom", "system", 250, "오늘의 대회의실 — 여섯 비서가 모두 들어와 있어요.", { kind: "system", role: "system" }),
+      m("boardroom", "system", 250, "오늘의 대회의실 — 다섯 비서가 모두 들어와 있어요.", { kind: "system", role: "system" }),
 
       m(
         "boardroom",
@@ -477,7 +467,7 @@
       t("이번 주 배송 3건 도착 확인", "금요일 오전 문 앞 보관 2건 포함", "todo", "keyring", 2, 7),
       t("연말정산 바뀐 항목 정리", "카드 공제 한도·월세 공제 요건 중심", "todo", "chatgpt", 4, 8),
       t("12월 수영 신규 예약 오픈 알림", "12/1 오전 오픈 · 알림 예약", "todo", "miu", 5, 9),
-      t("비서실 인수인계서 교본 합치기", "6인 인수인계서를 교본 1장으로", "todo", "instinct", 6, 10),
+      t("비서실 인수인계서 교본 합치기", "5인 인수인계서를 교본 1장으로", "todo", "instinct", 6, 10),
       t("근로감독 제출 자료 마무리", "지적 없이 종료", "done", "claude", -3, 11),
       t("연말 데이트룩 포스팅 발행", "룩북 콜라주 썸네일 적용", "done", "muse", -5, 12),
       t("레뷰 신규 체험단 10건 검토", "방문형 3곳 우선", "done", "keyring", -1, 13),
@@ -623,7 +613,7 @@
     }
   }
 
-  // 공식 제외한 비서(키링·BrowserOS)는 assistants 표에 행이 남아 있어도 화면 목록·집계에서는 뺀다.
+  // 공식 제외한 비서(키링·BrowserOS·요메이츠)는 assistants 표에 행이 남아 있어도 화면 목록·집계에서는 뺀다.
   // (그 비서가 남긴 과거 글은 sender_name · RETIRED_NAMES 로 이름을 그대로 보여준다)
   function dropRetiredAssistants() {
     const before = db.assistants.length;
@@ -659,11 +649,11 @@
     return { changed: changed, added: added };
   }
 
-  // 예전 시드 문구(‘다섯 · 여섯 · 일곱 · 여덟 비서’)는 지금 인원(여섯)에 맞게 고쳐 쓴다.
+  // 예전 시드 문구(‘여섯 · 일곱 · 여덟 비서’)는 지금 인원(다섯)에 맞게 고쳐 쓴다.
   function refreshSeedWording() {
-    const now = "오늘의 대회의실 — 여섯 비서가 모두 들어와 있어요.";
+    const now = "오늘의 대회의실 — 다섯 비서가 모두 들어와 있어요.";
     const upgrades = {
-      "오늘의 대회의실 — 다섯 비서가 모두 들어와 있어요.": now,
+      "오늘의 대회의실 — 여섯 비서가 모두 들어와 있어요.": now,
       "오늘의 대회의실 — 일곱 비서가 모두 들어와 있어요.": now,
       "오늘의 대회의실 — 여덟 비서가 모두 들어와 있어요.": now
     };
@@ -1710,7 +1700,7 @@
 
     openModal(
       "<h3>🔗 비서 연결 안내</h3>" +
-        '<p class="modal-sub">뮤즈·챗지피티·인스팅트·클로드·요메이츠가 비서실을 읽고 답을 남기는 두 가지 길이에요.</p>' +
+        '<p class="modal-sub">뮤즈·챗지피티·인스팅트·클로드가 비서실을 읽고 답을 남기는 두 가지 길이에요.</p>' +
 
         '<div class="guide-step">' +
         '<div class="guide-step-head"><span class="guide-num">1</span>답 옮기기<span class="guide-tag">준비 없이 바로</span></div>' +
@@ -1772,8 +1762,7 @@
     { name: "클로드", id: "claude" },
     { name: "뮤즈", id: "muse" },
     { name: "챗지피티", id: "chatgpt" },
-    { name: "인스팅트", id: "instinct" },
-    { name: "요메이츠", id: "yomates" }
+    { name: "인스팅트", id: "instinct" }
   ];
   const INVITE_ROOMS = [
     { value: "boardroom", label: "대회의실" },
@@ -1918,7 +1907,7 @@
         '<div class="assistant-pick" id="invitePresets" role="group" aria-label="초대할 AI">' + presetChips + "</div>" +
         '<form id="inviteForm">' +
         '<div class="field-row">' +
-        '<label class="field"><span>이름</span><input type="text" id="inviteName" maxlength="24" placeholder="예: 요메이츠" required /></label>' +
+        '<label class="field"><span>이름</span><input type="text" id="inviteName" maxlength="24" placeholder="예: 제미나이" required /></label>' +
         '<label class="field"><span>id (영문·숫자·-)</span><input type="text" id="inviteId" maxlength="32" placeholder="비우면 자동" spellcheck="false" autocomplete="off" /></label>' +
         "</div>" +
         '<div class="field-row">' +
@@ -2000,7 +1989,7 @@
       senderId = kit.suggestId(cleanName, taken);
     }
 
-    // 제외된 비서(키링·BrowserOS) id 는 새로 만들 수 없다(연결 창구도 403).
+    // 제외된 비서(키링·BrowserOS·요메이츠) id 는 새로 만들 수 없다(연결 창구도 403).
     if (RETIRED_ASSISTANTS.indexOf(senderId) >= 0) {
       toast("'" + senderId + "'는 비서실에서 제외된 비서예요. 이름이나 id 를 바꿔 주세요.");
       if (idInput) idInput.focus();
