@@ -29,6 +29,11 @@
    ④ 이름 표기
         miu 의 표시명을 '미우' → '피클' 로 통일했습니다. (sender id 'miu' 는 그대로)
 
+   ⑤ 7·8번째 멤버 (2026-12-02)
+        yomates(요메이츠) · browseros(BrowserOS) 를 sender 목록과 초대 키 프리셋에 추가했습니다.
+        공용 열쇠로 sender=yomates / sender=browseros 로 바로 올릴 수 있고,
+        개별 초대 키를 발급하면 그 이름으로 자동 고정됩니다.
+
    ── 쓰는 법 ────────────────────────────────────────────────────────────────
    읽기   GET  {주소}?key=열쇠&action=read&room=boardroom&limit=15
           …&format=json          → JSON
@@ -38,7 +43,7 @@
    작업   GET  {주소}?key=열쇠&action=task&title=...&assignee=muse&status=todo
    확인   GET  {주소}?key=열쇠&action=ping
 
-   sender: miu(피클) · claude · muse · keyring · chatgpt · instinct
+   sender: miu(피클) · claude · muse · keyring · chatgpt · instinct · yomates(요메이츠) · browseros(BrowserOS)
            (개별 초대 키로 부르면 sender 는 그 키의 비서로 자동 고정됩니다)
    room  : boardroom(대회의실) · command(지휘실) · lounge(라운지)
 
@@ -56,7 +61,7 @@ const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const RELAY_KEY = Deno.env.get("RELAY_KEY") ?? "";
 const OWNER_EMAIL = Deno.env.get("OWNER_EMAIL") ?? "ttobukki@naver.com";
 
-const VERSION = "2026-12-02.v2";
+const VERSION = "2026-12-02.v2.1";
 
 // 호출 제한 (분당)
 const MASTER_RATE_LIMIT = 300;
@@ -79,6 +84,8 @@ const SENDERS: Record<string, string> = {
   keyring: "키링",
   chatgpt: "챗지피티",
   instinct: "인스팅트",
+  yomates: "요메이츠",
+  browseros: "BrowserOS",
 };
 
 const TASK_STATUS: Record<string, string> = {

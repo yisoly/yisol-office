@@ -149,6 +149,9 @@ def run_tests(fn_port, mock_port):
     check("ping 200", st == 200, st)
     check("ping 이름이 office-replay", body.get("relay") == "office-replay", body.get("relay"))
     check("miu 표시명이 피클", body.get("senders", {}).get("miu") == "피클", body.get("senders"))
+    check("yomates 표시명이 요메이츠", body.get("senders", {}).get("yomates") == "요메이츠", body.get("senders"))
+    check("browseros 표시명이 BrowserOS", body.get("senders", {}).get("browseros") == "BrowserOS", body.get("senders"))
+    check("senders 8명", len(body.get("senders", {})) == 8, body.get("senders"))
     check("actions 에 read/send/task/ping", set(["read", "send", "task", "ping"]).issubset(set(body.get("actions", []))), body.get("actions"))
     check("ping 에 version 표기", bool(body.get("version")), body.get("version"))
 
@@ -170,6 +173,14 @@ def run_tests(fn_port, mock_port):
     check("send(공용) 201", st == 201, st)
     check("send(공용) sender_name 뮤즈", (js.get("posted") or {}).get("sender_name") == "뮤즈", js.get("posted"))
 
+    st, js = http(url(key=master, action="send", room="boardroom", sender="yomates", body="신입 요메이츠 인사"))
+    check("send(공용) yomates 201", st == 201, st)
+    check("send(공용) yomates 이름", (js.get("posted") or {}).get("sender_name") == "요메이츠", js.get("posted"))
+
+    st, js = http(url(key=master, action="send", room="boardroom", sender="browseros", body="신입 BrowserOS 인사"))
+    check("send(공용) browseros 201", st == 201, st)
+    check("send(공용) browseros 이름", (js.get("posted") or {}).get("sender_name") == "BrowserOS", js.get("posted"))
+
     st, js = http(url(key=master, action="send", sender="nobody", body="x"))
     check("send(공용) 없는 sender 는 400", st == 400, st)
 
@@ -186,6 +197,9 @@ def run_tests(fn_port, mock_port):
     check("task 실제로 1건만 생성", len(tasks) == 1, len(tasks))
     st, other = http(url(key=master, action="task", title="다른 제목 카드", assignee="muse"))
     check("task 다른 제목은 새로 생성 201", st == 201, st)
+    st, js = http(url(key=master, action="task", title="브라우저 세션 점검", assignee="browseros"))
+    check("task 신입담당(browseros) 201", st == 201, st)
+    check("task 신입담당 이름", js.get("assignee") == "BrowserOS" and (js.get("task") or {}).get("assignee") == "browseros", js)
 
     print("\n[C] since 증분 읽기")
     msgs = dump()["messages"]

@@ -86,7 +86,8 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   const modal = () => doc.querySelector("#modalRoot")?.textContent || "";
   ok("초대 모달이 열린다", modal().includes("AI 초대 키"), modal().slice(0, 80));
   ok("발급 전 안내 문구", modal().includes("아직 발급한 초대 키가 없어요"), modal().slice(0, 200));
-  ok("비서 6명 + 새 AI 칩", doc.querySelectorAll("#invitePresets .pick").length === 7, String(doc.querySelectorAll("#invitePresets .pick").length));
+  ok("비서 8명 + 새 AI 칩", doc.querySelectorAll("#invitePresets .pick").length === 9, String(doc.querySelectorAll("#invitePresets .pick").length));
+  ok("초대 칩에 요메이츠·BrowserOS 포함", (doc.querySelector("#invitePresets")?.textContent || "").includes("요메이츠") && (doc.querySelector("#invitePresets")?.textContent || "").includes("BrowserOS"));
 
   // 이름·id 채우고 만들기
   const nameInput = doc.querySelector("#inviteName") as unknown as HTMLInputElement;

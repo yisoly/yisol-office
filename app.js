@@ -26,8 +26,8 @@
       id: "boardroom",
       icon: "🏛️",
       name: "대회의실",
-      desc: "여섯 비서가 모두 모이는 자리",
-      members: ["miu", "claude", "muse", "keyring", "chatgpt", "instinct"]
+      desc: "여덟 비서가 모두 모이는 자리",
+      members: ["miu", "claude", "muse", "keyring", "chatgpt", "instinct", "yomates", "browseros"]
     },
     {
       id: "command",
@@ -52,7 +52,9 @@
     muse: "🎧",
     keyring: "🔑",
     chatgpt: "💬",
-    instinct: "⚡"
+    instinct: "⚡",
+    yomates: "🤝",
+    browseros: "🌐"
   };
 
   const ASSISTANT_SEED = [
@@ -121,6 +123,28 @@
       areas: ["교본·자료 정리", "지식 베이스", "아이디어"],
       summary: "냥리빙 운영 교본 최신본으로 정리 중",
       sort_order: 6
+    },
+    {
+      id: "yomates",
+      name: "요메이츠",
+      role: "서브비서 · 맥 에이전트",
+      avatar: "🤝",
+      accent: "#2F6FED",
+      status: "on",
+      areas: ["스레드 리서치", "맥 루틴 자동화", "요약·정리"],
+      summary: "스레드 홈 추천 피드 5건 훑는 중",
+      sort_order: 7
+    },
+    {
+      id: "browseros",
+      name: "BrowserOS",
+      role: "서브비서 · 브라우저 실무",
+      avatar: "🌐",
+      accent: "#475569",
+      status: "on",
+      areas: ["브라우저 실행", "사이트 로그인 작업", "페이지 읽기"],
+      summary: "네이버·스레드 로그인 상태 확인 완료",
+      sort_order: 8
     }
   ];
 
@@ -346,7 +370,7 @@
       );
 
     const messages = [
-      m("boardroom", "system", 250, "오늘의 대회의실 — 여섯 비서가 모두 들어와 있어요.", { kind: "system", role: "system" }),
+      m("boardroom", "system", 250, "오늘의 대회의실 — 여덟 비서가 모두 들어와 있어요.", { kind: "system", role: "system" }),
 
       m(
         "boardroom",
@@ -378,6 +402,20 @@
         52,
         "냥리빙 운영 교본 최신본으로 정리해 뒀어요.\n" +
           "요일별 루틴·금지 사항·발행 리듬을 한 장으로 묶었고, 이번 주에 바뀐 규칙은 맨 위에 따로 올려놨습니다. 다음엔 비서실 인수인계서까지 합쳐둘게요."
+      ),
+      m(
+        "boardroom",
+        "browseros",
+        64,
+        "네이버·스레드 로그인 상태 확인했어요.\n" +
+          "두 곳 다 세션이 살아 있어서 오늘 오전 작업은 바로 돌릴 수 있습니다. 브라우저 창은 제가 닫지 않고 그대로 열어둘게요."
+      ),
+      m(
+        "boardroom",
+        "yomates",
+        46,
+        "스레드 홈 추천 피드를 최근 48시간으로 잘라서 봤어요.\n" +
+          "일상·살림·패션 인기글 5건을 첫 줄 훅과 반응 포인트로 표 정리했습니다. 좋아요·팔로우는 누르지 않고 읽기만 했어요."
       ),
       m(
         "boardroom",
@@ -452,7 +490,9 @@
       t("근로감독 제출 자료 마무리", "지적 없이 종료", "done", "claude", -3, 11),
       t("연말 데이트룩 포스팅 발행", "룩북 콜라주 썸네일 적용", "done", "muse", -5, 12),
       t("레뷰 신규 체험단 10건 검토", "방문형 3곳 우선", "done", "keyring", -1, 13),
-      t("주간 브리핑 템플릿 정리", "아침 브리핑 형식 고정", "done", "miu", -4, 14)
+      t("주간 브리핑 템플릿 정리", "아침 브리핑 형식 고정", "done", "miu", -4, 14),
+      t("네이버·스레드 로그인 상태 점검", "브라우저 세션 유지 확인", "done", "browseros", -1, 15),
+      t("스레드 홈 인기글 5건 리서치", "48시간 이내 · 첫 줄 훅·반응 포인트", "doing", "yomates", 0, 16)
     ];
 
     const memos = [
@@ -617,12 +657,16 @@
     return { changed: changed, added: added };
   }
 
-  // 예전 시드 문구(‘다섯 비서’)는 인원에 맞게 고쳐 쓴다.
+  // 예전 시드 문구(‘다섯 비서’ · ‘여섯 비서’)는 인원에 맞게 고쳐 쓴다.
   function refreshSeedWording() {
+    const upgrades = {
+      "오늘의 대회의실 — 다섯 비서가 모두 들어와 있어요.": "오늘의 대회의실 — 여섯 비서가 모두 들어와 있어요.",
+      "오늘의 대회의실 — 여섯 비서가 모두 들어와 있어요.": "오늘의 대회의실 — 여덟 비서가 모두 들어와 있어요."
+    };
     let touched = false;
     db.messages.forEach((m) => {
-      if (m.kind === "system" && m.body === "오늘의 대회의실 — 다섯 비서가 모두 들어와 있어요.") {
-        m.body = "오늘의 대회의실 — 여섯 비서가 모두 들어와 있어요.";
+      if (m.kind === "system" && upgrades[m.body]) {
+        m.body = upgrades[m.body];
         touched = true;
       }
     });
@@ -928,7 +972,9 @@
       return;
     }
 
-    if (!db.assistants.length) await seedAssistantsRemote();
+    // 새로 합류한 비서가 표에 없으면 한 번 넣어둔다(이미 있으면 그대로).
+    const missing = ASSISTANT_SEED.filter((seed) => !db.assistants.some((row) => row.id === seed.id));
+    if (missing.length) await seedAssistantsRemote(missing);
 
     state.conn = "live";
     renderAll();
@@ -953,9 +999,25 @@
     await enterOffice(session.user);
   }
 
-  async function seedAssistantsRemote() {
+  async function seedAssistantsRemote(list) {
+    const seeds = list && list.length ? list : ASSISTANT_SEED;
+
+    // 저장이 막혀도 화면에서는 빠지지 않게, 시드 기준으로 빈자리만 채운다.
+    const fillLocal = () => {
+      seeds.forEach((seed) => {
+        if (db.assistants.some((a) => a.id === seed.id)) return;
+        db.assistants.push(
+          Object.assign({}, seed, {
+            created_at: isoAgo(60 * 24 * 14),
+            updated_at: isoAgo(8 + (seed.sort_order || 0) * 7)
+          })
+        );
+      });
+      db.assistants.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    };
+
     try {
-      const rows = ASSISTANT_SEED.map((a) => ({
+      const rows = seeds.map((a) => ({
         id: a.id,
         name: a.name,
         role: a.role,
@@ -968,11 +1030,19 @@
         updated_at: nowIso()
       }));
       const res = await client.from("assistants").upsert(rows).select();
-      if (!res.error) db.assistants = res.data || rows;
+      if (!res.error) {
+        const saved = res.data || rows;
+        // 방금 저장한 행만 맞춰 넣고, 기존 비서 행은 그대로 둔다.
+        saved.forEach((row) => {
+          const i = db.assistants.findIndex((a) => a.id === row.id);
+          if (i >= 0) db.assistants[i] = row;
+          else db.assistants.push(row);
+        });
+      }
     } catch (err) {
-      /* 스키마가 없어도 화면은 시드로 버틴다 */
-      db.assistants = ASSISTANT_SEED.slice();
+      /* 스키마가 없거나 권한이 막혀도 화면은 시드로 버틴다 */
     }
+    fillLocal();
   }
 
   let pollTimer = null;
@@ -1347,13 +1417,14 @@
 
   async function runConnectionTest() {
     const target = state.recipient;
-    const label = target === "all" ? "여섯 비서" : assistantName(target);
+    const members = roomById(state.room).members;
+    const label = target === "all" ? members.length + "명" : assistantName(target);
     await sendMessage("🔔 연결 테스트 — " + label + "에게 신호 보냅니다.", target);
 
     if (!client) {
       setTimeout(() => {
         if (target === "all") {
-          replyAs("miu", "🟢 여섯 명 모두 신호 받았습니다. 지금은 로컬 데모 모드라 이 화면에서만 보이는 응답이에요.");
+          replyAs("miu", "🟢 " + members.length + "명 모두 신호 받았습니다. 지금은 로컬 데모 모드라 이 화면에서만 보이는 응답이에요.");
         } else {
           replyAs(target, "🟢 " + assistantName(target) + " 연결 확인했습니다. 지시는 작업실 카드로 옮겨둘게요. (로컬 데모)");
         }
@@ -1695,7 +1766,9 @@
     { name: "뮤즈", id: "muse" },
     { name: "키링", id: "keyring" },
     { name: "챗지피티", id: "chatgpt" },
-    { name: "인스팅트", id: "instinct" }
+    { name: "인스팅트", id: "instinct" },
+    { name: "요메이츠", id: "yomates" },
+    { name: "BrowserOS", id: "browseros" }
   ];
   const INVITE_ROOMS = [
     { value: "boardroom", label: "대회의실" },
