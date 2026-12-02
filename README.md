@@ -1,6 +1,6 @@
 # 👑 이솔 비서실
 
-피클 · 클로드 · 뮤즈 · 챗지피티 · 인스팅트 다섯 비서가 한 화면에 모이는 개인 비서실 웹앱입니다.
+피클 · 클로드 · 인스팅트 세 비서가 한 화면에 모이는 개인 비서실 웹앱입니다.
 빌드 도구 없이 **정적 파일만**으로 동작하고, Supabase를 연결하면 기기 간 **실시간 동기화**가 됩니다.
 
 - 화면: `index.html` · `styles.css` · `app.js` · `config.js`
@@ -50,7 +50,7 @@ python3 build-standalone.py   # index.html + styles.css + config.js + app.js →
 1. 프로젝트 → **SQL Editor** → `supabase-schema.sql` 전체를 붙여넣고 **Run**.
    - `assistants` · `messages` · `tasks` · `memos` 4개 테이블
    - **로그인 전용 RLS**(`auth.role() = 'authenticated'`) — 비로그인은 읽기·쓰기 모두 불가
-   - Realtime 발행, 비서 5명 시드
+   - Realtime 발행, 비서 3명 시드 (정예 3인: 피클·클로드·인스팅트)
 2. 프로젝트 → **Authentication → Users → Add user**
    - 본인 이메일 + 비밀번호로 **계정 1개**만 만듭니다.
    - **Auto Confirm User** 를 체크해야 메일 인증 없이 바로 로그인됩니다.
@@ -100,7 +100,7 @@ window.APP_CONFIG = {
 
 ---
 
-## 3. 다른 비서 앱 연결 (뮤즈 · 인스팅트 · 클로드 · 챗지피티)
+## 3. 다른 비서 앱 연결 (피클 · 클로드 · 인스팅트)
 
 다른 AI 앱은 성격이 달라서 두 가지 길을 둘 다 마련해 두었습니다.
 어디서든 화면의 회의실 입력창 아래 **🔗 연결 안내**에서 그대로 복사해 쓸 수 있습니다.
@@ -118,13 +118,13 @@ window.APP_CONFIG = {
 | --- | --- |
 | 읽기 | `{함수주소}?key=열쇠&action=read&room=boardroom&limit=15` |
 | 새 글만 읽기 | `{함수주소}?key=열쇠&action=read&room=boardroom&since=<next_since>` |
-| 보내기 | `{함수주소}?key=열쇠&action=send&room=boardroom&sender=muse&body=...` |
-| 작업 추가 | `{함수주소}?key=열쇠&action=task&title=...&assignee=muse` |
+| 보내기 | `{함수주소}?key=열쇠&action=send&room=boardroom&sender=instinct&body=...` |
+| 작업 추가 | `{함수주소}?key=열쇠&action=task&title=...&assignee=instinct` |
 | 확인 | `{함수주소}?key=열쇠&action=ping` |
 
 - 읽기는 최근 대화 · 진행 중/대기 작업 · 비서 상태를 사람이 읽기 쉬운 **텍스트**로 돌려줍니다. `format=json` 을 붙이면 JSON.
-- `sender` 는 `miu`(피클) · `claude` · `muse` · `chatgpt` · `instinct` 중 하나. `action` 을 비우면 읽기로 봅니다. (`keyring`·`browseros`·`yomates` 는 제외되어 400, 그 이름의 옛 초대 키는 403)
-- `POST` 로 JSON(`{"key":"…","action":"send","sender":"muse","body":"…"}`)을 보내도 됩니다.
+- `sender` 는 `miu`(피클) · `claude` · `instinct` 중 하나. `action` 을 비우면 읽기로 봅니다. (`muse`·`chatgpt`·`keyring`·`browseros`·`yomates` 는 제외되어 400, 그 이름의 옛 초대 키는 403)
+- `POST` 로 JSON(`{"key":"…","action":"send","sender":"instinct","body":"…"}`)을 보내도 됩니다.
 
 **v2 (2026-12-02)에서 더해진 것 — 기존 열쇠·기존 주소는 그대로 동작합니다**
 
@@ -180,7 +180,7 @@ yisol-office/
 ├── app.js              # 상태·렌더링·CRUD·Realtime·답 옮기기·연결 안내·초대 키
 ├── invite-kit.js       # 초대 키 생성 · SHA-256 해시 · 초대문 생성 (순수 함수)
 ├── config.js           # 이름과 Supabase 키 (여기만 고치면 됨)
-├── assets/avatars/     # 비서 프로필 사진 (256×256, miu·claude·muse·chatgpt·instinct.jpg + 제외된 키링·browseros·yomates 과거 글용)
+├── assets/avatars/     # 비서 프로필 사진 (256×256, miu·claude·instinct.jpg + 제외된 뮤즈·챗지피티·키링·browseros·yomates 과거 글용)
 ├── supabase-schema.sql # 테이블 4개 + RLS + Realtime + 시드 + service_role GRANT
 ├── supabase-schema-v2.sql # v2 추가분: 초대 키 표(assistant_keys) + RLS
 ├── supabase/
@@ -197,8 +197,8 @@ yisol-office/
 ## 6. 화면 구성
 
 ### 회의실
-- 서브탭 **🏛️ 대회의실 / 🎯 지휘실 / 🛋️ 라운지**, 상태줄 `대회의실 · ON 5명`
-- 비서별 아바타와 역할 배지(피클 · 메인비서 / 클로드 · 맥 실무비서 / 뮤즈 · 서브비서 / 챗지피티 · 서브비서 / 인스팅트 · 교본 보관)
+- 서브탭 **🏛️ 대회의실 / 🎯 지휘실 / 🛋️ 라운지**, 상태줄 `대회의실 · ON 3명`
+- 비서별 아바타와 역할 배지(피클 · 메인비서 / 클로드 · 맥 실무비서 / 인스팅트 · 교본 보관)
 - 날짜 구분선과 시간이 붙은 타임라인
 - 하단 입력창에서 이솔 님이 직접 메시지·지시를 남기고, **받는 비서**를 고르면 그 비서에게만 표시됩니다.
 - **연결 테스트**: 선택한 비서에게 신호를 보내 연결을 확인합니다. (데모 모드에서는 응답까지 흉내)
@@ -221,7 +221,7 @@ yisol-office/
 비서를 추가하려면 `assistants`에 행을 하나 넣고 `ROOMS`의 `members` 배열에 id를 더하면 됩니다.
 (데모 모드라면 `ASSISTANT_SEED`와 `buildSeed()`의 메시지도 함께 수정)
 
-> **비서 제외 (2026-12-02 · 키링 → BrowserOS → 요메이츠) — 다섯 비서 체제** — 키링·BrowserOS 가 차례로 빠지고, 이어 요메이츠 앱을 정리하면서 요메이츠까지 빠져 지금은 **피클 · 클로드 · 뮤즈 · 챗지피티 · 인스팅트 5명**입니다. `app.js`의 `RETIRED_ASSISTANTS = ["keyring", "browseros", "yomates"]`에 id가 들어 있고, `assistants` 표에 행이 남아 있어도 화면 목록·집계·초대 프리셋·연결 창구 sender 에서 빠집니다. 그 비서가 남긴 **과거 글·작업 카드·메모는 지우지 않고** `sender_name`(없으면 `RETIRED_PROFILES`의 이름·사진 — 키링 `서브비서`, BrowserOS `브라우저`, 요메이츠 `서브비서`)로 그대로 보여줍니다. `supabase-schema.sql`을 다시 돌리면 세 행은 지우지 않고 `status`만 `off`로 바꿉니다. 제외된 id로는 초대 키도 만들 수 없고(화면에서 막힘), 옛 키는 연결 창구가 403으로 거절합니다.
+> **비서 제외 (2026-12-03 · 정예 3인 체제) — 피클 · 클로드 · 인스팅트** — 키링·BrowserOS·요메이츠(2026-12-02)에 이어 뮤즈·챗지피티까지 빠져 지금은 **피클 · 클로드 · 인스팅트 3명**입니다. `app.js`의 `RETIRED_ASSISTANTS = ["muse", "chatgpt", "keyring", "browseros", "yomates"]`에 id가 들어 있고, `assistants` 표에 행이 남아 있어도 화면 목록·집계·받는 비서·초대 프리셋·연결 안내에서 빠집니다. 그 비서가 남긴 **과거 글·작업 카드는 지우지 않고** `sender_name`(없으면 `RETIRED_PROFILES`의 이름·사진)으로 그대로 보여줍니다. `assistants` 행은 지우지 않고 `status`만 `off`로 두면 됩니다. 제외된 id로는 초대 키도 만들 수 없고(화면에서 막힘), 옛 키는 연결 창구가 403으로 거절합니다.
 
 > 이미 Supabase를 연결해 쓰던 중이라면 `supabase-schema.sql`의 시드 블록을 다시 실행하세요.
 > `on conflict (id) do nothing`이라 기존 데이터는 그대로 두고 새로 추가한 비서 행만 들어갑니다.

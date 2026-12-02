@@ -48,6 +48,9 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   const stored = {
     assistants: [
       { id: "miu", name: "피클", role: "메인비서", avatar: "assets/avatars/miu.jpg", accent: "#7B4B24", status: "on", areas: [], summary: "", sort_order: 1 },
+      // 정예 3인 체제(2026-12-03) — 뮤즈·챗지피티도 표에 행이 남아 있어도 목록·집계에서 빠져야 한다.
+      { id: "muse", name: "뮤즈", role: "서브비서", avatar: "assets/avatars/muse.jpg", accent: "#7A6BB5", status: "on", areas: [], summary: "", sort_order: 3 },
+      { id: "chatgpt", name: "챗지피티", role: "서브비서", avatar: "assets/avatars/chatgpt.jpg", accent: "#10A37F", status: "on", areas: [], summary: "", sort_order: 4 },
       // Supabase assistants 표에 남아 있는 키링 행 — 목록·집계에서 빠져야 한다.
       { id: "keyring", name: "키링", role: "서브비서", avatar: "assets/avatars/keyring-v3.jpg", accent: "#3E8E7E", status: "on", areas: [], summary: "", sort_order: 4 },
       // BrowserOS 도 2026-12-02 제외 — 같은 방식으로 목록에서 빠져야 한다.
@@ -62,6 +65,8 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
       { id: "m0", room: "boardroom", sender_id: "keyring", sender_name: "", role: "assistant", kind: "text", body: "지난주 배송 3건 정리 마무리했어요", recipient: "all", created_at: new Date(Date.now() - 3600_000).toISOString() },
       // BrowserOS 도 같은 날 제외 — 이름 표기가 없어도 폴백 프로필(이름·역할)로 보여야 한다.
       { id: "m2", room: "boardroom", sender_id: "browseros", sender_name: "", role: "assistant", kind: "text", body: "브라우저 세션 점검 마쳤어요", recipient: "all", created_at: new Date(Date.now() - 7200_000).toISOString() },
+      // 뮤즈는 2026-12-03 제외 — 과거 글은 폴백 프로필 이름·얼굴로 그대로 보여야 한다.
+      { id: "m3", room: "boardroom", sender_id: "muse", sender_name: "", role: "assistant", kind: "text", body: "지난주 스레드 초안 정리해뒀어요", recipient: "all", created_at: new Date(Date.now() - 9000_000).toISOString() },
     ],
     tasks: [],
     memos: [],
@@ -88,17 +93,22 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   ok("비서 목록에 없는 AI 이름이 말풍선에 뜬다", chatText.includes("요메이츠") && chatText.includes("요메이츠가 보낸 지난주 리서치"), chatText.slice(0, 120));
 
   const roomStatus = doc.querySelector("#roomStatus")?.textContent || "";
-  ok("대회의실 상태줄이 ON 5명", roomStatus.includes("ON 5명"), roomStatus);
+  ok("대회의실 상태줄이 ON 3명", roomStatus.includes("ON 3명"), roomStatus);
   ok("제외한 키링의 과거 글이 이름과 함께 보인다", chatText.includes("키링") && chatText.includes("지난주 배송 3건"), chatText.slice(0, 200));
   ok("제외한 BrowserOS 과거 글이 이름·역할과 함께 보인다", chatText.includes("BrowserOS") && chatText.includes("브라우저 세션 점검") && chatText.includes("브라우저"), chatText.slice(0, 300));
   ok("받는 비서 목록에 키링이 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("키링"));
   ok("받는 비서 목록에 BrowserOS 가 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("BrowserOS"));
   ok("받는 비서 목록에 요메이츠가 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("요메이츠"));
+  ok("받는 비서 목록에 뮤즈가 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("뮤즈"));
+  ok("받는 비서 목록에 챗지피티가 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("챗지피티"));
+  ok("제외한 뮤즈의 과거 글이 이름과 함께 보인다", chatText.includes("뮤즈") && chatText.includes("지난주 스레드 초안"), chatText.slice(0, 300));
   const savedAfter = JSON.parse(win.localStorage.getItem("yisol-office.v1") || "{}");
   ok("저장된 비서 목록에서도 키링 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "keyring"));
   ok("저장된 비서 목록에서도 BrowserOS 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "browseros"));
   ok("저장된 비서 목록에서도 요메이츠 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "yomates"));
-  ok("저장된 비서 목록이 다섯 명", (savedAfter.assistants || []).length === 5, JSON.stringify((savedAfter.assistants || []).map((a: any) => a.id)));
+  ok("저장된 비서 목록에서도 뮤즈 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "muse"));
+  ok("저장된 비서 목록에서도 챗지피티 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "chatgpt"));
+  ok("저장된 비서 목록이 세 명", (savedAfter.assistants || []).length === 3, JSON.stringify((savedAfter.assistants || []).map((a: any) => a.id)));
 
   const click = (selector: string) => {
     const el = doc.querySelector(selector);
@@ -112,11 +122,13 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   const modal = () => doc.querySelector("#modalRoot")?.textContent || "";
   ok("초대 모달이 열린다", modal().includes("AI 초대 키"), modal().slice(0, 80));
   ok("발급 전 안내 문구", modal().includes("아직 발급한 초대 키가 없어요"), modal().slice(0, 200));
-  ok("비서 5명 + 새 AI 칩", doc.querySelectorAll("#invitePresets .pick").length === 6, String(doc.querySelectorAll("#invitePresets .pick").length));
+  ok("비서 3명 + 새 AI 칩", doc.querySelectorAll("#invitePresets .pick").length === 4, String(doc.querySelectorAll("#invitePresets .pick").length));
   ok("초대 칩에 피클·인스팅트 포함", (doc.querySelector("#invitePresets")?.textContent || "").includes("피클") && (doc.querySelector("#invitePresets")?.textContent || "").includes("인스팅트"));
   ok("초대 칩에 요메이츠 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("요메이츠"), doc.querySelector("#invitePresets")?.textContent || "");
   ok("초대 칩에 BrowserOS 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("BrowserOS"), doc.querySelector("#invitePresets")?.textContent || "");
   ok("초대 칩에 키링 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("키링"), doc.querySelector("#invitePresets")?.textContent || "");
+  ok("초대 칩에 뮤즈 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("뮤즈"), doc.querySelector("#invitePresets")?.textContent || "");
+  ok("초대 칩에 챗지피티 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("챗지피티"), doc.querySelector("#invitePresets")?.textContent || "");
 
   // 새 AI(제미나이) 발급 — id 를 비우면 자동 생성
   const nameInput = doc.querySelector("#inviteName") as unknown as HTMLInputElement;
@@ -178,6 +190,8 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
 
   // 제외된 비서 id 로는 초대 키를 만들 수 없다(서버도 400/403).
   const retired = [
+    { name: "뮤즈", id: "muse" },
+    { name: "챗지피티", id: "chatgpt" },
     { name: "요메이츠", id: "yomates" },
     { name: "BrowserOS", id: "browseros" },
     { name: "키링", id: "keyring" },
