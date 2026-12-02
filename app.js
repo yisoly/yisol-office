@@ -46,10 +46,15 @@
   ];
 
   /* 공식 제외한 비서 (2026-12-02 · 키링).
-     목록·집계에서는 빼되, 이미 쌓인 과거 글·작업 카드가 이름 없이 깨지지 않도록
-     표시용 이름만 남겨 둡니다. */
+     목록·집계에서는 빼되, 이미 쌓인 과거 글·작업 카드가 이름·얼굴 없이 깨지지 않도록
+     표시용 이름과 사진만 남겨 둡니다. */
   const RETIRED_ASSISTANTS = ["keyring"];
-  const RETIRED_NAMES = { keyring: "키링" };
+  const RETIRED_PROFILES = {
+    keyring: { name: "키링", role: "서브비서", avatar: "assets/avatars/keyring-v3.jpg", accent: "#3E8E7E" }
+  };
+  function retiredProfile(id) {
+    return RETIRED_PROFILES[id] || null;
+  }
 
   /* 비서별 아바타 사진과, 사진이 안 뜰 때의 이모지 폴백 */
   const AVATAR_EMOJI = {
@@ -271,18 +276,19 @@
   }
 
   function assistantById(id) {
-    return (
-      db.assistants.find((a) => a.id === id) || {
-        id: id,
-        name: RETIRED_NAMES[id] || id,
-        role: "비서",
-        avatar: "🤖",
-        accent: "#7B4B24",
-        status: "off",
-        areas: [],
-        summary: ""
-      }
-    );
+    const found = db.assistants.find((a) => a.id === id);
+    if (found) return found;
+    const retired = retiredProfile(id) || {};
+    return {
+      id: id,
+      name: retired.name || id,
+      role: retired.role || "비서",
+      avatar: retired.avatar || "🤖",
+      accent: retired.accent || "#7B4B24",
+      status: "off",
+      areas: [],
+      summary: ""
+    };
   }
 
   function assistantName(id) {
@@ -575,7 +581,9 @@
 
   function assistantNameFromSeed(id) {
     const found = ASSISTANT_SEED.find((a) => a.id === id);
-    return found ? found.name : RETIRED_NAMES[id] || id;
+    if (found) return found.name;
+    const retired = retiredProfile(id) || {};
+    return retired.name || id;
   }
 
   /* ---------------------------------------------------------------- 저장소 */
@@ -1274,7 +1282,8 @@
     const known = db.assistants.find((x) => x.id === m.sender_id);
     if (known) return known.name || m.sender_name || m.sender_id;
     // 비서 목록에 없는(초대 키로 들어온·제외된) AI 는 글에 적힌 이름 그대로 보여준다.
-    return m.sender_name || RETIRED_NAMES[m.sender_id] || m.sender_id || "비서";
+    const retired = retiredProfile(m.sender_id) || {};
+    return m.sender_name || retired.name || m.sender_id || "비서";
   }
 
   function messageForAssistant(m) {

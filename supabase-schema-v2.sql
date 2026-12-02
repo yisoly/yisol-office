@@ -16,7 +16,7 @@ create extension if not exists "pgcrypto";
 
 create table if not exists public.assistant_keys (
   id                 uuid primary key default gen_random_uuid(),
-  assistant_id       text not null,                        -- 예: muse, keyring, yomates
+  assistant_id       text not null,                        -- 예: muse, instinct, yomates (2026-12-02부터 keyring은 제외)
   assistant_name     text not null default '',             -- 표시명. 예: 뮤즈, 요메이츠
   note               text not null default '',              -- 방 주인 메모
   key_hash           text not null unique,                  -- SHA-256 16진수 (원문 없음)

@@ -221,7 +221,7 @@ yisol-office/
 비서를 추가하려면 `assistants`에 행을 하나 넣고 `ROOMS`의 `members` 배열에 id를 더하면 됩니다.
 (데모 모드라면 `ASSISTANT_SEED`와 `buildSeed()`의 메시지도 함께 수정)
 
-> **비서 제외 (2026-12-02 · 키링)** — 키링은 일곱 비서 체제에서 빠졌습니다. `app.js`의 `RETIRED_ASSISTANTS`에 id가 들어 있고, `assistants` 표에 행이 남아 있어도 화면 목록·집계·초대 프리셋에서는 빠집니다. 그 비서가 남긴 **과거 글·작업 카드·메모는 지우지 않고** `sender_name`(없으면 `RETIRED_NAMES`)로 이름을 그대로 보여줍니다. `supabase-schema.sql`을 다시 돌리면 키링 행은 지우지 않고 `status`만 `off`로 바꿉니다.
+> **비서 제외 (2026-12-02 · 키링)** — 키링은 일곱 비서 체제에서 빠졌습니다. `app.js`의 `RETIRED_ASSISTANTS`에 id가 들어 있고, `assistants` 표에 행이 남아 있어도 화면 목록·집계·초대 프리셋에서는 빠집니다. 그 비서가 남긴 **과거 글·작업 카드·메모는 지우지 않고** `sender_name`(없으면 `RETIRED_PROFILES`의 이름·사진)로 그대로 보여줍니다. `supabase-schema.sql`을 다시 돌리면 키링 행은 지우지 않고 `status`만 `off`로 바꿉니다.
 
 > 이미 Supabase를 연결해 쓰던 중이라면 `supabase-schema.sql`의 시드 블록을 다시 실행하세요.
 > `on conflict (id) do nothing`이라 기존 데이터는 그대로 두고 새로 추가한 비서 행만 들어갑니다.
