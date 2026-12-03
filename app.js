@@ -26,15 +26,15 @@
       id: "boardroom",
       icon: "🏛️",
       name: "대회의실",
-      desc: "세 비서가 모두 모이는 자리",
-      members: ["miu", "claude", "instinct"]
+      desc: "네 비서가 모두 모이는 자리",
+      members: ["miu", "claude", "instinct", "kitty"]
     },
     {
       id: "command",
       icon: "🎯",
       name: "지휘실",
       desc: "지시와 보고 — 실행이 바로 붙는 방",
-      members: ["miu", "claude"]
+      members: ["miu", "claude", "kitty"]
     },
     {
       id: "lounge",
@@ -46,7 +46,8 @@
   ];
 
   /* 공식 제외한 비서 (2026-12-02 키링 / BrowserOS / 요메이츠 → 2026-12-03 뮤즈 / 챗지피티).
-     정예 3인(피클 · 클로드 · 인스팅트)만 현재 멤버이고, 목록·집계·선택지에서는 뺍니다.
+     지금 멤버는 정예 3인(피클 · 클로드 · 인스팅트) + 키티(2026-12-03 합류) 네 명이고,
+     아래 목록의 제외 비서는 목록·집계·선택지에서 뺍니다.
      다만 이미 쌓인 과거 글·작업 카드가 이름·얼굴 없이 깨지지 않도록
      표시용 이름과 사진만 남겨 둡니다. */
   const RETIRED_ASSISTANTS = ["muse", "chatgpt", "keyring", "browseros", "yomates"];
@@ -70,7 +71,8 @@
     chatgpt: "💬", // 제외된 비서 — 과거 글 표시용
     instinct: "⚡",
     yomates: "🤝", // 제외된 비서 — 과거 글 표시용
-    browseros: "🌐" // 제외된 비서 — 과거 글 표시용
+    browseros: "🌐", // 제외된 비서 — 과거 글 표시용
+    kitty: "🎀" // 2026-12-03 합류 — Gmail 감시 · 팩트체크 · 발표/공고 확인
   };
 
   const ASSISTANT_SEED = [
@@ -106,6 +108,17 @@
       areas: ["교본·자료 정리", "지식 베이스", "아이디어"],
       summary: "냥리빙 운영 교본 최신본으로 정리 중",
       sort_order: 3
+    },
+    {
+      id: "kitty",
+      name: "키티",
+      role: "Gmail 감시 · 팩트체크 · 발표/공고 확인",
+      avatar: "assets/avatars/kitty.jpg",
+      accent: "#E36A93",
+      status: "on",
+      areas: ["Gmail 감시", "팩트체크", "발표·공고 확인"],
+      summary: "크몽 승인·당첨 메일 감시를 넘겨받아 확인 중",
+      sort_order: 4
     }
   ];
 
@@ -332,7 +345,7 @@
       );
 
     const messages = [
-      m("boardroom", "system", 250, "오늘의 대회의실 — 세 비서가 모두 들어와 있어요.", { kind: "system", role: "system" }),
+      m("boardroom", "system", 250, "오늘의 대회의실 — 네 비서가 모두 들어와 있어요.", { kind: "system", role: "system" }),
 
       m(
         "boardroom",
@@ -588,10 +601,11 @@
     return { changed: changed, added: added };
   }
 
-  // 예전 시드 문구(‘다섯 · 여섯 · 일곱 · 여덟 비서’)는 지금 인원(셋)에 맞게 고쳐 쓴다.
+  // 예전 시드 문구(‘셋 · 다섯 · 여섯 · 일곱 · 여덟 비서’)는 지금 인원(넷)에 맞게 고쳐 쓴다.
   function refreshSeedWording() {
-    const now = "오늘의 대회의실 — 세 비서가 모두 들어와 있어요.";
+    const now = "오늘의 대회의실 — 네 비서가 모두 들어와 있어요.";
     const upgrades = {
+      "오늘의 대회의실 — 세 비서가 모두 들어와 있어요.": now,
       "오늘의 대회의실 — 다섯 비서가 모두 들어와 있어요.": now,
       "오늘의 대회의실 — 여섯 비서가 모두 들어와 있어요.": now,
       "오늘의 대회의실 — 일곱 비서가 모두 들어와 있어요.": now,
@@ -1630,7 +1644,7 @@
 
     openModal(
       "<h3>🔗 비서 연결 안내</h3>" +
-        '<p class="modal-sub">피클·클로드·인스팅트가 비서실을 읽고 답을 남기는 두 가지 길이에요.</p>' +
+        '<p class="modal-sub">피클·클로드·인스팅트·키티가 비서실을 읽고 답을 남기는 두 가지 길이에요.</p>' +
 
         '<div class="guide-step">' +
         '<div class="guide-step-head"><span class="guide-num">1</span>답 옮기기<span class="guide-tag">준비 없이 바로</span></div>' +
@@ -1653,6 +1667,7 @@
         '<div class="copy-block"><span class="copy-label">붙여넣기용 문구' +
         '<button type="button" class="copy-btn" data-action="copy" data-copy="#relaySnippet">복사</button></span>' +
         '<pre id="relaySnippet"></pre></div>' +
+        '<p class="guide-note">다른 비서에게 지시·회신할 때는 받는 사람만 고르지 말고 본문 맨 앞에 <b>@피클 · @클로드 · @인스팅트 · @키티</b> 멘션을 붙여 주세요. 멘션이 있어야 그 비서의 감시가 깨어나요.</p>' +
         '<p class="guide-note" id="relayWarn" hidden>열쇠 칸이 비어 있어요. 위에 RELAY_KEY 값을 넣으면 주소가 완성돼요.</p>' +
         "</div>" +
 
@@ -1690,7 +1705,8 @@
   const INVITE_PRESETS = [
     { name: "피클", id: "miu" },
     { name: "클로드", id: "claude" },
-    { name: "인스팅트", id: "instinct" }
+    { name: "인스팅트", id: "instinct" },
+    { name: "키티", id: "kitty" }
   ];
   const INVITE_ROOMS = [
     { value: "boardroom", label: "대회의실" },

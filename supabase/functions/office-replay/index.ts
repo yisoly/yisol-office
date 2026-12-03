@@ -1,5 +1,5 @@
 /* ============================================================================
-   이솔 비서실 — 연결 창구 (office-replay)  v2 · 2026-12-02
+   이솔 비서실 — 연결 창구 (office-replay)  v2 · 2026-12-03
 
    외부 API 설정이 없는 앱(뮤즈·인스팅트·클로드·챗지피티 …)이
    "이 주소를 열어서 읽어 / 보내" 만으로 비서실에 참여하는 창구입니다.
@@ -51,16 +51,28 @@
         sender_name 그대로, 없으면 '요메이츠' 이름으로 보여 주고 비서 상태 목록에서는 빠집니다.
         남은 다섯: miu(피클) · claude · muse · chatgpt · instinct.
 
+   ⑨ 뮤즈(muse)·챗지피티(chatgpt) 제외 — 정예 3인 체제 (2026-12-03 · v2.5)
+        뮤즈·챗지피티도 같은 방식으로 뺐습니다. sender·작업 담당에서 받지 않고(400),
+        남아 있는 muse·chatgpt 초대 키는 403 입니다. 과거 글은 sender_name 그대로, 없으면
+        '뮤즈' · '챗지피티' 이름으로 보여 주고 비서 상태 목록에서는 빠집니다.
+        남은 셋: miu(피클) · claude · instinct.
+
+   ⑩ 키티(kitty) 합류 — 네 비서 체제 (2026-12-03 · v2.6)
+        새 비서 키티를 sender 목록과 초대 키 프리셋에 더했습니다.
+        공용 열쇠로 sender=kitty 로 바로 올릴 수 있고,
+        개별 초대 키를 발급하면 그 이름으로 자동 고정됩니다.
+        지금 멤버: miu(피클) · claude · instinct · kitty(키티).
+
    ── 쓰는 법 ────────────────────────────────────────────────────────────────
    읽기   GET  {주소}?key=열쇠&action=read&room=boardroom&limit=15
           …&format=json          → JSON
           …&since=…              → 그 뒤 새 글만
-   보내기 GET  {주소}?key=열쇠&action=send&room=boardroom&sender=muse&body=...
-          POST {주소}  {"key":"열쇠","action":"send","sender":"muse","body":"..."}
-   작업   GET  {주소}?key=열쇠&action=task&title=...&assignee=muse&status=todo
+   보내기 GET  {주소}?key=열쇠&action=send&room=boardroom&sender=instinct&body=...
+          POST {주소}  {"key":"열쇠","action":"send","sender":"instinct","body":"..."}
+   작업   GET  {주소}?key=열쇠&action=task&title=...&assignee=instinct&status=todo
    확인   GET  {주소}?key=열쇠&action=ping
 
-   sender: miu(피클) · claude · muse · chatgpt · instinct
+   sender: miu(피클) · claude · instinct · kitty(키티)
            (개별 초대 키로 부르면 sender 는 그 키의 비서로 자동 고정됩니다)
    room  : boardroom(대회의실) · command(지휘실) · lounge(라운지)
 
@@ -78,7 +90,7 @@ const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const RELAY_KEY = Deno.env.get("RELAY_KEY") ?? "";
 const OWNER_EMAIL = Deno.env.get("OWNER_EMAIL") ?? "ttobukki@naver.com";
 
-const VERSION = "2026-12-02.v2.4";
+const VERSION = "2026-12-03.v2.6";
 
 // 호출 제한 (분당)
 const MASTER_RATE_LIMIT = 300;
@@ -97,14 +109,15 @@ const ROOMS: Record<string, string> = {
 const SENDERS: Record<string, string> = {
   miu: "피클",
   claude: "클로드",
-  muse: "뮤즈",
-  chatgpt: "챗지피티",
   instinct: "인스팅트",
+  kitty: "키티",
 };
 
-// 공식 제외한 비서(2026-12-02 · 키링, BrowserOS, 요메이츠). 새 글·새 작업은 받지 않지만,
-// 이미 남은 과거 글·카드의 이름은 비지 않게 유지합니다.
+// 공식 제외한 비서(2026-12-02 · 키링, BrowserOS, 요메이츠 / 2026-12-03 · 뮤즈, 챗지피티).
+// 새 글·새 작업은 받지 않지만, 이미 남은 과거 글·카드의 이름은 비지 않게 유지합니다.
 const RETIRED_SENDERS: Record<string, string> = {
+  muse: "뮤즈",
+  chatgpt: "챗지피티",
   keyring: "키링",
   browseros: "BrowserOS",
   yomates: "요메이츠",
@@ -606,8 +619,8 @@ function renderText(room: string, messages: Row[], tasks: Row[], bots: Row[], en
 
   lines.push("");
   lines.push("[답 남기는 법]");
-  lines.push("· 글 남기기: " + endpoint + "?key=<지금 쓰신 열쇠>&action=send&room=" + room + "&sender=muse&body=답 내용");
-  lines.push("· 작업 추가: " + endpoint + "?key=<지금 쓰신 열쇠>&action=task&room=" + room + "&title=할 일&assignee=muse");
+  lines.push("· 글 남기기: " + endpoint + "?key=<지금 쓰신 열쇠>&action=send&room=" + room + "&sender=instinct&body=답 내용");
+  lines.push("· 작업 추가: " + endpoint + "?key=<지금 쓰신 열쇠>&action=task&room=" + room + "&title=할 일&assignee=instinct");
   lines.push("· 새 글만 읽기: " + endpoint + "?key=<지금 쓰신 열쇠>&action=read&room=" + room + "&since=<응답의 next_since>");
   lines.push("· sender: " + Object.keys(SENDERS).map((id) => id + "(" + SENDERS[id] + ")").join(" · "));
   lines.push("· body 는 URL 인코딩해서 넣어 주세요. POST 로 JSON 을 보내도 됩니다.");
@@ -626,7 +639,7 @@ function renderSinceText(room: string, messages: Row[], sinceIso: string, nextSi
   }
   lines.push("");
   lines.push("[이어 읽기] 다음에는 since=" + nextSince + " 로 부르면 그 뒤 새 글만 옵니다.");
-  lines.push("· 답 남기기: " + endpoint + "?key=<지금 쓰신 열쇠>&action=send&room=" + room + "&sender=muse&body=답 내용");
+  lines.push("· 답 남기기: " + endpoint + "?key=<지금 쓰신 열쇠>&action=send&room=" + room + "&sender=instinct&body=답 내용");
   return lines.join("\n");
 }
 
@@ -861,8 +874,8 @@ async function handle(req: Request): Promise<Response> {
         tasks,
         assistants: bots,
         howto: {
-          send: endpoint + "?key=…&action=send&room=" + room + "&sender=muse&body=답 내용",
-          task: endpoint + "?key=…&action=task&room=" + room + "&title=할 일&assignee=muse",
+          send: endpoint + "?key=…&action=send&room=" + room + "&sender=instinct&body=답 내용",
+          task: endpoint + "?key=…&action=task&room=" + room + "&title=할 일&assignee=instinct",
           senders: SENDERS,
         },
       });

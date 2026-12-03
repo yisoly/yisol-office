@@ -45,8 +45,14 @@ STORE = {
     "assistants": [
         {"id": "miu", "name": "피클", "role": "메인비서", "status": "on", "summary": "문 열었어요", "sort_order": 1,
          "avatar": "assets/avatars/miu.jpg", "accent": "#7B4B24", "areas": ["일정"]},
-        {"id": "muse", "name": "뮤즈", "role": "서브비서", "status": "on", "summary": "초안 중", "sort_order": 3,
+        # 2026-12-03 뮤즈 제외 — 표에 행은 남아 있지만 비서 상태 목록에는 안 나와야 한다.
+        {"id": "muse", "name": "뮤즈", "role": "서브비서", "status": "off", "summary": "초안 중", "sort_order": 3,
          "avatar": "assets/avatars/muse.jpg", "accent": "#7A6BB5", "areas": ["콘텐츠"]},
+        {"id": "instinct", "name": "인스팅트", "role": "서브비서 · 교본 보관", "status": "on", "summary": "교본 정리 중", "sort_order": 2,
+         "avatar": "assets/avatars/instinct-v3.jpg", "accent": "#B8860B", "areas": ["교본"]},
+        # 2026-12-03 키티(kitty) 합류 — 네 비서 체제
+        {"id": "kitty", "name": "키티", "role": "Gmail 감시 · 팩트체크 · 발표/공고 확인", "status": "on", "summary": "메일 감시 중", "sort_order": 5,
+         "avatar": "assets/avatars/kitty.jpg", "accent": "#E36A93", "areas": ["Gmail 감시", "팩트체크"]},
         # 2026-12-02 키링 제외 — 표에 행은 남아 있지만 비서 상태 목록에는 안 나와야 한다.
         {"id": "keyring", "name": "키링", "role": "서브비서", "status": "off", "summary": "배송·리마인드 정리", "sort_order": 4,
          "avatar": "assets/avatars/keyring-v3.jpg", "accent": "#3E8E7E", "areas": ["배송·구매"]},
@@ -72,7 +78,7 @@ STORE = {
     "tasks": [],
     "assistant_keys": [
         {"id": "0a0a0a0a-0000-0000-0000-000000000001", "assistant_id": "chatgpt", "assistant_name": "챗지피티",
-         "note": "테스트", "key_hash": sha256("ysk_test_chatgpt_key"), "key_prefix": "ysk_test…gpt",
+         "note": "2026-12-03 제외된 비서의 옛 키", "key_hash": sha256("ysk_test_chatgpt_key"), "key_prefix": "ysk_test…gpt",
          "status": "active", "room": "boardroom", "rate_limit_per_min": 30, "use_count": 0,
          "last_used_at": None, "created_at": now_iso(-600), "revoked_at": None},
         {"id": "0a0a0a0a-0000-0000-0000-000000000002", "assistant_id": "muse", "assistant_name": "뮤즈",
@@ -93,6 +99,16 @@ STORE = {
          "last_used_at": None, "created_at": now_iso(-400), "revoked_at": None},
         {"id": "0a0a0a0a-0000-0000-0000-000000000006", "assistant_id": "yomates", "assistant_name": "요메이츠",
          "note": "제외된 비서의 옛 키", "key_hash": sha256("ysk_room_yomates_key"), "key_prefix": "ysk_room…ates",
+         "status": "active", "room": "boardroom", "rate_limit_per_min": 30, "use_count": 0,
+         "last_used_at": None, "created_at": now_iso(-400), "revoked_at": None},
+        # 정예 3인(피클·클로드·인스팅트) 중 대회의실 전용 키 — section D·G·I 에서 사용
+        {"id": "0a0a0a0a-0000-0000-0000-000000000007", "assistant_id": "instinct", "assistant_name": "인스팅트",
+         "note": "대회의실 전용 키", "key_hash": sha256("ysk_instinct_board_key"), "key_prefix": "ysk_inst…oard",
+         "status": "active", "room": "boardroom", "rate_limit_per_min": 30, "use_count": 0,
+         "last_used_at": None, "created_at": now_iso(-400), "revoked_at": None},
+        # 2026-12-03 키티 합류 — 대회의실 전용 키 (section D-2)
+        {"id": "0a0a0a0a-0000-0000-0000-000000000008", "assistant_id": "kitty", "assistant_name": "키티",
+         "note": "키티 대회의실 전용 키", "key_hash": sha256("ysk_kitty_board_key"), "key_prefix": "ysk_kitty…oard",
          "status": "active", "room": "boardroom", "rate_limit_per_min": 30, "use_count": 0,
          "last_used_at": None, "created_at": now_iso(-400), "revoked_at": None},
     ],

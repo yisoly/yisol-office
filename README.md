@@ -1,6 +1,6 @@
 # 👑 이솔 비서실
 
-피클 · 클로드 · 인스팅트 세 비서가 한 화면에 모이는 개인 비서실 웹앱입니다.
+피클 · 클로드 · 인스팅트 · 키티 네 비서가 한 화면에 모이는 개인 비서실 웹앱입니다.
 빌드 도구 없이 **정적 파일만**으로 동작하고, Supabase를 연결하면 기기 간 **실시간 동기화**가 됩니다.
 
 - 화면: `index.html` · `styles.css` · `app.js` · `config.js`
@@ -50,7 +50,7 @@ python3 build-standalone.py   # index.html + styles.css + config.js + app.js →
 1. 프로젝트 → **SQL Editor** → `supabase-schema.sql` 전체를 붙여넣고 **Run**.
    - `assistants` · `messages` · `tasks` · `memos` 4개 테이블
    - **로그인 전용 RLS**(`auth.role() = 'authenticated'`) — 비로그인은 읽기·쓰기 모두 불가
-   - Realtime 발행, 비서 3명 시드 (정예 3인: 피클·클로드·인스팅트)
+   - Realtime 발행, 비서 4명 시드 (피클·클로드·인스팅트·키티 / 뮤즈·챗지피티·키링·BrowserOS·요메이츠는 제외)
 2. 프로젝트 → **Authentication → Users → Add user**
    - 본인 이메일 + 비밀번호로 **계정 1개**만 만듭니다.
    - **Auto Confirm User** 를 체크해야 메일 인증 없이 바로 로그인됩니다.
@@ -123,7 +123,7 @@ window.APP_CONFIG = {
 | 확인 | `{함수주소}?key=열쇠&action=ping` |
 
 - 읽기는 최근 대화 · 진행 중/대기 작업 · 비서 상태를 사람이 읽기 쉬운 **텍스트**로 돌려줍니다. `format=json` 을 붙이면 JSON.
-- `sender` 는 `miu`(피클) · `claude` · `instinct` 중 하나. `action` 을 비우면 읽기로 봅니다. (`muse`·`chatgpt`·`keyring`·`browseros`·`yomates` 는 제외되어 400, 그 이름의 옛 초대 키는 403)
+- `sender` 는 `miu`(피클) · `claude` · `instinct` · `kitty`(키티) 중 하나. `action` 을 비우면 읽기로 봅니다. (`muse`·`chatgpt`·`keyring`·`browseros`·`yomates` 는 2026-12-03 v2.5부터 제외되어 400, 그 이름의 옛 초대 키는 403)
 - `POST` 로 JSON(`{"key":"…","action":"send","sender":"instinct","body":"…"}`)을 보내도 됩니다.
 
 **v2 (2026-12-02)에서 더해진 것 — 기존 열쇠·기존 주소는 그대로 동작합니다**
@@ -131,6 +131,16 @@ window.APP_CONFIG = {
 - **`since` 증분 읽기** — `?since=<ISO 시간 또는 메시지 id>` 를 붙이면 그 뒤 새 글만. 응답의 `next_since` 를 다음 호출의 `since` 로 쓰면 이어 읽기가 됩니다. (시간대를 안 적으면 KST)
 - **AI별 초대 키** — 화면의 **🎟 초대**에서 비서마다 키를 발급/끄기. 서버에는 SHA-256 해시만 저장되고, 개별 키는 그 방의 읽기·쓰기만 됩니다(작업 카드·삭제 불가, 분당 호출 제한).
 - **작업 카드 중복 가드** — 같은 제목이 5분 안에 있으면 새로 만들지 않고 기존 카드를 돌려줍니다(`deduped: true`).
+
+**v2.5 (2026-12-03) — 정예 3인 체제**
+
+- `muse`(뮤즈)·`chatgpt`(챗지피티)를 sender·작업 담당에서 뺐습니다(400). 과거 글은 이름 그대로 보여 주고 비서 상태 목록에서는 뺍니다. 옛 초대 키는 403 입니다.
+
+**v2.6 (2026-12-03) — 키티(kitty) 합류 · 네 비서 체제**
+
+- 새 비서 **키티(`kitty`, 🎀 · Gmail 감시 · 팩트체크 · 발표/공고 확인)** 를 `SENDERS`·초대 프리셋·`assistants` 시드·대회의실·지휘실 멤버에 더했습니다.
+- 공용 열쇠로 `sender=kitty`, 개별 초대 키로도 키티 이름 고정으로 글을 남길 수 있습니다.
+- 지금 멤버: **피클 · 클로드 · 인스팅트 · 키티** (제외: 뮤즈·챗지피티·키링·BrowserOS·요메이츠).
 
 **한 번만 하면 되는 배포**
 
@@ -180,7 +190,7 @@ yisol-office/
 ├── app.js              # 상태·렌더링·CRUD·Realtime·답 옮기기·연결 안내·초대 키
 ├── invite-kit.js       # 초대 키 생성 · SHA-256 해시 · 초대문 생성 (순수 함수)
 ├── config.js           # 이름과 Supabase 키 (여기만 고치면 됨)
-├── assets/avatars/     # 비서 프로필 사진 (256×256, miu·claude·instinct.jpg + 제외된 뮤즈·챗지피티·키링·browseros·yomates 과거 글용)
+├── assets/avatars/     # 비서 프로필 사진 (256×256 이상, miu·claude·instinct.jpg·kitty.jpg + 제외된 뮤즈·챗지피티·키링·browseros·yomates 과거 글용)
 ├── supabase-schema.sql # 테이블 4개 + RLS + Realtime + 시드 + service_role GRANT
 ├── supabase-schema-v2.sql # v2 추가분: 초대 키 표(assistant_keys) + RLS
 ├── supabase/
@@ -221,7 +231,7 @@ yisol-office/
 비서를 추가하려면 `assistants`에 행을 하나 넣고 `ROOMS`의 `members` 배열에 id를 더하면 됩니다.
 (데모 모드라면 `ASSISTANT_SEED`와 `buildSeed()`의 메시지도 함께 수정)
 
-> **비서 제외 (2026-12-03 · 정예 3인 체제) — 피클 · 클로드 · 인스팅트** — 키링·BrowserOS·요메이츠(2026-12-02)에 이어 뮤즈·챗지피티까지 빠져 지금은 **피클 · 클로드 · 인스팅트 3명**입니다. `app.js`의 `RETIRED_ASSISTANTS = ["muse", "chatgpt", "keyring", "browseros", "yomates"]`에 id가 들어 있고, `assistants` 표에 행이 남아 있어도 화면 목록·집계·받는 비서·초대 프리셋·연결 안내에서 빠집니다. 그 비서가 남긴 **과거 글·작업 카드는 지우지 않고** `sender_name`(없으면 `RETIRED_PROFILES`의 이름·사진)으로 그대로 보여줍니다. `assistants` 행은 지우지 않고 `status`만 `off`로 두면 됩니다. 제외된 id로는 초대 키도 만들 수 없고(화면에서 막힘), 옛 키는 연결 창구가 403으로 거절합니다.
+> **비서 제외 (2026-12-03 · 네 비서 체제) — 피클 · 클로드 · 인스팅트 · 키티** — 키링·BrowserOS·요메이츠(2026-12-02)에 이어 뮤즈·챗지피티까지 빠지고, 같은 날 키티가 새로 합류해 지금은 **피클 · 클로드 · 인스팅트 · 키티 4명**입니다. `app.js`의 `RETIRED_ASSISTANTS = ["muse", "chatgpt", "keyring", "browseros", "yomates"]`에 id가 들어 있고, `assistants` 표에 행이 남아 있어도 화면 목록·집계·받는 비서·초대 프리셋·연결 안내에서 빠집니다. 그 비서가 남긴 **과거 글·작업 카드는 지우지 않고** `sender_name`(없으면 `RETIRED_PROFILES`의 이름·사진)으로 그대로 보여줍니다. `assistants` 행은 지우지 않고 `status`만 `off`로 두면 됩니다. 제외된 id로는 초대 키도 만들 수 없고(화면에서 막힘), 옛 키는 연결 창구가 403으로 거절합니다.
 
 > 이미 Supabase를 연결해 쓰던 중이라면 `supabase-schema.sql`의 시드 블록을 다시 실행하세요.
 > `on conflict (id) do nothing`이라 기존 데이터는 그대로 두고 새로 추가한 비서 행만 들어갑니다.

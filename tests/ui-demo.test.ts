@@ -93,12 +93,13 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   ok("비서 목록에 없는 AI 이름이 말풍선에 뜬다", chatText.includes("요메이츠") && chatText.includes("요메이츠가 보낸 지난주 리서치"), chatText.slice(0, 120));
 
   const roomStatus = doc.querySelector("#roomStatus")?.textContent || "";
-  ok("대회의실 상태줄이 ON 3명", roomStatus.includes("ON 3명"), roomStatus);
+  ok("대회의실 상태줄이 ON 4명", roomStatus.includes("ON 4명"), roomStatus);
   ok("제외한 키링의 과거 글이 이름과 함께 보인다", chatText.includes("키링") && chatText.includes("지난주 배송 3건"), chatText.slice(0, 200));
   ok("제외한 BrowserOS 과거 글이 이름·역할과 함께 보인다", chatText.includes("BrowserOS") && chatText.includes("브라우저 세션 점검") && chatText.includes("브라우저"), chatText.slice(0, 300));
   ok("받는 비서 목록에 키링이 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("키링"));
   ok("받는 비서 목록에 BrowserOS 가 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("BrowserOS"));
   ok("받는 비서 목록에 요메이츠가 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("요메이츠"));
+  ok("받는 비서 목록에 키티가 있다", (doc.querySelector("#recipients")?.textContent || "").includes("키티"), doc.querySelector("#recipients")?.textContent || "");
   ok("받는 비서 목록에 뮤즈가 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("뮤즈"));
   ok("받는 비서 목록에 챗지피티가 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("챗지피티"));
   ok("제외한 뮤즈의 과거 글이 이름과 함께 보인다", chatText.includes("뮤즈") && chatText.includes("지난주 스레드 초안"), chatText.slice(0, 300));
@@ -108,7 +109,8 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   ok("저장된 비서 목록에서도 요메이츠 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "yomates"));
   ok("저장된 비서 목록에서도 뮤즈 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "muse"));
   ok("저장된 비서 목록에서도 챗지피티 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "chatgpt"));
-  ok("저장된 비서 목록이 세 명", (savedAfter.assistants || []).length === 3, JSON.stringify((savedAfter.assistants || []).map((a: any) => a.id)));
+  ok("저장된 비서 목록에 키티가 있다", (savedAfter.assistants || []).some((a: any) => a.id === "kitty"));
+  ok("저장된 비서 목록이 네 명", (savedAfter.assistants || []).length === 4, JSON.stringify((savedAfter.assistants || []).map((a: any) => a.id)));
 
   const click = (selector: string) => {
     const el = doc.querySelector(selector);
@@ -122,7 +124,8 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   const modal = () => doc.querySelector("#modalRoot")?.textContent || "";
   ok("초대 모달이 열린다", modal().includes("AI 초대 키"), modal().slice(0, 80));
   ok("발급 전 안내 문구", modal().includes("아직 발급한 초대 키가 없어요"), modal().slice(0, 200));
-  ok("비서 3명 + 새 AI 칩", doc.querySelectorAll("#invitePresets .pick").length === 4, String(doc.querySelectorAll("#invitePresets .pick").length));
+  ok("비서 4명 + 새 AI 칩", doc.querySelectorAll("#invitePresets .pick").length === 5, String(doc.querySelectorAll("#invitePresets .pick").length));
+  ok("초대 칩에 키티 포함", (doc.querySelector("#invitePresets")?.textContent || "").includes("키티"));
   ok("초대 칩에 피클·인스팅트 포함", (doc.querySelector("#invitePresets")?.textContent || "").includes("피클") && (doc.querySelector("#invitePresets")?.textContent || "").includes("인스팅트"));
   ok("초대 칩에 요메이츠 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("요메이츠"), doc.querySelector("#invitePresets")?.textContent || "");
   ok("초대 칩에 BrowserOS 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("BrowserOS"), doc.querySelector("#invitePresets")?.textContent || "");

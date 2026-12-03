@@ -198,17 +198,18 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 시드: 비서 3명 (2026-12-03 · 정예 3인 — 피클 · 클로드 · 인스팅트)
+-- 시드: 비서 4명 (2026-12-03 · 피클 · 클로드 · 인스팅트 · 키티)
 -- ---------------------------------------------------------------------------
 insert into public.assistants (id, name, role, avatar, accent, status, areas, summary, sort_order)
 values
   ('miu',     '피클',    '메인비서',               'assets/avatars/miu.jpg', '#7B4B24', 'on', array['일정·브리핑','쿠팡·쇼핑','전화·예약','기억과 기록'], '비서실 문을 열었어요', 1),
   ('claude',  '클로드',  '맥 실무비서 · ai-office', 'assets/avatars/claude.jpg',      '#C96442', 'on', array['회계·급여','문서·계약','인사'], '맥 작업 공간에서 대기 중', 2),
-  ('instinct', '인스팅트', '서브비서 · 교본 보관',   'assets/avatars/instinct-v3.jpg',     '#B8860B', 'on', array['교본·자료 정리','지식 베이스','아이디어'], '교본 최신본 정리 중', 3)
+  ('instinct', '인스팅트', '서브비서 · 교본 보관',   'assets/avatars/instinct-v3.jpg',     '#B8860B', 'on', array['교본·자료 정리','지식 베이스','아이디어'], '교본 최신본 정리 중', 3),
+  ('kitty',   '키티',    'Gmail 감시 · 팩트체크 · 발표/공고 확인', 'assets/avatars/kitty.jpg', '#E36A93', 'on', array['Gmail 감시','팩트체크','발표·공고 확인'], '크몽 승인·당첨 메일 감시를 넘겨받아 확인 중', 4)
 on conflict (id) do nothing;
 
 -- 2026-12-02: 키링(keyring) · BrowserOS(browseros) · 요메이츠(yomates) 공식 제외
--- 2026-12-03: 뮤즈(muse) · 챗지피티(chatgpt) 공식 제외 — 정예 3인 체제
+-- 2026-12-03: 뮤즈(muse) · 챗지피티(chatgpt) 공식 제외 · 같은 날 키티(kitty) 합류 — 네 비서 체제
 -- 행은 지우지 않고(과거 글·기록 보존) 상태만 off 로 둔다. 화면 목록에서도 빠진다.
 update public.assistants
 set status = 'off', updated_at = now()
@@ -217,7 +218,7 @@ where id in ('muse', 'chatgpt', 'keyring', 'browseros', 'yomates');
 -- 시드: 첫 입장 메시지 (비어 있을 때만)
 insert into public.messages (room, sender_id, sender_name, role, kind, body)
 select 'boardroom', 'system', '비서실', 'system', 'system',
-       '이솔 비서실이 문을 열었어요 — 피클 · 클로드 · 인스팅트가 들어와 있습니다.'
+       '이솔 비서실이 문을 열었어요 — 피클 · 클로드 · 인스팅트 · 키티가 들어와 있습니다.'
 where not exists (select 1 from public.messages);
 
 -- 인스팅트 합류 안내 (이미 비서실을 쓰고 있던 경우에도 한 번만 남는다)

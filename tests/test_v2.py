@@ -149,11 +149,14 @@ def run_tests(fn_port, mock_port):
     check("ping 200", st == 200, st)
     check("ping 이름이 office-replay", body.get("relay") == "office-replay", body.get("relay"))
     check("miu 표시명이 피클", body.get("senders", {}).get("miu") == "피클", body.get("senders"))
-    check("senders 5명", len(body.get("senders", {})) == 5, body.get("senders"))
+    check("senders 4명", len(body.get("senders", {})) == 4, body.get("senders"))
     check("senders 에 키링 없음", "keyring" not in body.get("senders", {}), body.get("senders"))
     check("senders 에 BrowserOS 없음", "browseros" not in body.get("senders", {}), body.get("senders"))
     check("senders 에 요메이츠 없음", "yomates" not in body.get("senders", {}), body.get("senders"))
-    check("남은 다섯 명 이름", set(body.get("senders", {})) == set(["miu", "claude", "muse", "chatgpt", "instinct"]), body.get("senders"))
+    check("senders 에 뮤즈 없음", "muse" not in body.get("senders", {}), body.get("senders"))
+    check("senders 에 챗지피티 없음", "chatgpt" not in body.get("senders", {}), body.get("senders"))
+    check("남은 네 명 이름", set(body.get("senders", {})) == set(["miu", "claude", "instinct", "kitty"]), body.get("senders"))
+    check("키티 표시명", body.get("senders", {}).get("kitty") == "키티", body.get("senders"))
     check("actions 에 read/send/task/ping", set(["read", "send", "task", "ping"]).issubset(set(body.get("actions", []))), body.get("actions"))
     check("ping 에 version 표기", bool(body.get("version")), body.get("version"))
 
@@ -165,8 +168,12 @@ def run_tests(fn_port, mock_port):
     check("read(공용) 비서 상태에 키링 없음", "키링" not in txt, txt)
     check("read(공용) 비서 상태에 BrowserOS 없음", "BrowserOS" not in txt, txt)
     check("read(공용) 제외된 요메이츠 과거 글은 이름 그대로", "요메이츠" in txt, txt[:300])
+    check("read(공용) 제외된 뮤즈 과거 글은 이름 그대로", "뮤즈" in txt, txt[:300])
     status_block = txt.split("[비서 상태]")[-1].split("[답 남기는 법]")[0] if "[비서 상태]" in txt else ""
     check("read(공용) 비서 상태에 요메이츠 없음", "요메이츠" not in status_block, status_block)
+    check("read(공용) 비서 상태에 뮤즈 없음", "뮤즈" not in status_block, status_block)
+    check("read(공용) 비서 상태에 인스팅트 있음", "인스팅트" in status_block, status_block)
+    check("read(공용) 비서 상태에 키티 있음", "키티" in status_block, status_block)
     check("read(공용) 안내에 since 예시", "since=<응답의 next_since>" in txt)
 
     st, js = http(url(key=master, action="read", format="json"))
@@ -176,9 +183,19 @@ def run_tests(fn_port, mock_port):
     check("read(공용) next_since 있음", bool(js.get("next_since")), js.get("next_since"))
     check("read(공용) since 는 null", js.get("since") is None, js.get("since"))
 
-    st, js = http(url(key=master, action="send", room="boardroom", sender="muse", body="공용 열쇠로 보낸 글"))
+    st, js = http(url(key=master, action="send", room="boardroom", sender="instinct", body="공용 열쇠로 보낸 글"))
     check("send(공용) 201", st == 201, st)
-    check("send(공용) sender_name 뮤즈", (js.get("posted") or {}).get("sender_name") == "뮤즈", js.get("posted"))
+    check("send(공용) sender_name 인스팅트", (js.get("posted") or {}).get("sender_name") == "인스팅트", js.get("posted"))
+
+    st, js = http(url(key=master, action="send", room="boardroom", sender="kitty", body="키티 연결 확인"))
+    check("send(공용) kitty 201", st == 201, st)
+    check("send(공용) sender_name 키티", (js.get("posted") or {}).get("sender_name") == "키티", js.get("posted"))
+
+    st, js = http(url(key=master, action="send", room="boardroom", sender="muse", body="뮤즈 이름으로 보내기"))
+    check("send(공용) 제외된 muse 는 400", st == 400, st)
+
+    st, js = http(url(key=master, action="send", room="boardroom", sender="chatgpt", body="챗지피티 이름으로 보내기"))
+    check("send(공용) 제외된 chatgpt 는 400", st == 400, st)
 
     st, js = http(url(key=master, action="send", room="boardroom", sender="yomates", body="요메이츠 인사"))
     check("send(공용) 제외된 yomates 는 400", st == 400, st)
@@ -191,19 +208,21 @@ def run_tests(fn_port, mock_port):
 
     print("\n[B] 작업 카드 중복 가드 (5분)")
     title = "12월 2일 보고서 정리"
-    st, first = http(url(key=master, action="task", title=title, assignee="muse"))
+    st, first = http(url(key=master, action="task", title=title, assignee="instinct"))
     check("task 첫 등록 201", st == 201, st)
     check("task 첫 등록 deduped 없음", not first.get("deduped"), first.get("deduped"))
-    st, second = http(url(key=master, action="task", title=title, assignee="muse"))
+    st, second = http(url(key=master, action="task", title=title, assignee="instinct"))
     check("task 같은 제목 200", st == 200, st)
     check("task 같은 제목 deduped", second.get("deduped") is True, second)
     check("task 같은 id 돌려줌", (second.get("task") or {}).get("id") == (first.get("task") or {}).get("id"))
     tasks = [t for t in dump()["tasks"] if t.get("title") == title]
     check("task 실제로 1건만 생성", len(tasks) == 1, len(tasks))
-    st, other = http(url(key=master, action="task", title="다른 제목 카드", assignee="muse"))
+    st, other = http(url(key=master, action="task", title="다른 제목 카드", assignee="instinct"))
     check("task 다른 제목은 새로 생성 201", st == 201, st)
     st, js = http(url(key=master, action="task", title="브라우저 세션 점검", assignee="browseros"))
     check("task 제외된 담당(browseros) 400", st == 400, st)
+    st, js = http(url(key=master, action="task", title="뮤즈 카드", assignee="muse"))
+    check("task 제외된 담당(muse) 400", st == 400, st)
 
     print("\n[C] since 증분 읽기")
     msgs = dump()["messages"]
@@ -246,23 +265,23 @@ def run_tests(fn_port, mock_port):
     check("since + limit has_more", js.get("has_more") is True, js.get("has_more"))
 
     print("\n[D] 초대 키 — 발급된 키로 읽기/쓰기")
-    ck = "ysk_test_chatgpt_key"
+    ck = "ysk_instinct_board_key"
     st, js = http(url(key=ck, action="ping"))
     check("초대키 ping 200", st == 200, st)
     auth = js.get("auth") or {}
     check("초대키 ping role=assistant", auth.get("role") == "assistant", auth)
-    check("초대키 ping 이름 챗지피티", auth.get("assistant") == "chatgpt" and auth.get("name") == "챗지피티", auth)
+    check("초대키 ping 이름 인스팅트", auth.get("assistant") == "instinct" and auth.get("name") == "인스팅트", auth)
     check("초대키 ping 방 범위", auth.get("room") == "boardroom", auth)
 
     st, txt = http(url(key=ck, action="read"), raw=True)
     check("초대키 read 200", st == 200, st)
     check("초대키 read 본문", "스레드 초안 올렸어요" in txt, txt[:80])
 
-    st, js = http(url(key=ck, action="send", sender="muse", body="챗지피티가 보낸 보고"))
+    st, js = http(url(key=ck, action="send", sender="muse", body="인스팅트가 보낸 보고"))
     check("초대키 send 201", st == 201, js if st != 201 else "")
-    check("초대키 send 이름 고정", js.get("by") == "챗지피티" and js.get("sender") == "chatgpt", js.get("by"))
+    check("초대키 send 이름 고정", js.get("by") == "인스팅트" and js.get("sender") == "instinct", js.get("by"))
     check("초대키 send 사칭 시도 표시", js.get("sender_forced") is True, js)
-    check("초대키 send 저장된 sender_name", (js.get("posted") or {}).get("sender_name") == "챗지피티", js.get("posted"))
+    check("초대키 send 저장된 sender_name", (js.get("posted") or {}).get("sender_name") == "인스팅트", js.get("posted"))
 
     st, js = http(url(key=ck, action="task", title="초대키로 만든 카드"))
     check("초대키 task 403", st == 403, st)
@@ -274,6 +293,15 @@ def run_tests(fn_port, mock_port):
 
     st, js = http(url(key=ck, action="read", format="json", since="2000-01-01T00:00:00Z"))
     check("초대키 + since 200", st == 200, st)
+
+    print("\n[D-2] 키티 초대 키 — 네 비서 체제")
+    st, js = http(url(key="ysk_kitty_board_key", action="ping"))
+    check("키티 키 ping 200", st == 200, st)
+    kauth = js.get("auth") or {}
+    check("키티 키 이름 키티", kauth.get("assistant") == "kitty" and kauth.get("name") == "키티", kauth)
+    st, js = http(url(key="ysk_kitty_board_key", action="send", body="키티 연결 확인"))
+    check("키티 키 send 201", st == 201, js if st != 201 else "")
+    check("키티 키 send 이름 고정", js.get("sender") == "kitty" and js.get("by") == "키티", js.get("by"))
 
     print("\n[E] 초대 키 — 꺼짐·오류")
     st, js = http(url(key="ysk_revoked_muse_key", action="read"))
@@ -287,10 +315,10 @@ def run_tests(fn_port, mock_port):
     st, js = http(base + "?action=read", headers={"x-relay-key": master})
     check("헤더(x-relay-key)로도 공용 열쇠 사용", st == 200, st)
 
-    st, js = http(base, method="POST", body={"key": master, "action": "send", "sender": "muse", "body": "POST JSON 으로 보낸 글"})
+    st, js = http(base, method="POST", body={"key": master, "action": "send", "sender": "instinct", "body": "POST JSON 으로 보낸 글"})
     check("POST JSON send 201", st == 201, st)
-    st, js = http(base, method="POST", body={"key": "ysk_test_chatgpt_key", "action": "send", "sender": "claude", "body": "초대키 POST"})
-    check("POST JSON 초대키 send 201", st == 201 and js.get("sender") == "chatgpt", js.get("sender"))
+    st, js = http(base, method="POST", body={"key": "ysk_instinct_board_key", "action": "send", "sender": "claude", "body": "초대키 POST"})
+    check("POST JSON 초대키 send 201", st == 201 and js.get("sender") == "instinct", js.get("sender"))
 
     print("\n[F] 호출 제한 (인스팅트 키 = 분당 5회, 지휘실 전용)")
     results = []
@@ -302,7 +330,12 @@ def run_tests(fn_port, mock_port):
     st, js = http(url(key="ysk_room_instinct_key", action="ping"))
     check("429 에 retry_after", st == 429 and isinstance(js.get("retry_after"), int), js)
 
-    print("\n[F-2] 제외된 비서(키링·BrowserOS·요메이츠)의 옛 키")
+    print("\n[F-2] 제외된 비서(뮤즈·챗지피티·키링·BrowserOS·요메이츠)의 옛 키")
+    st, js = http(url(key="ysk_test_chatgpt_key", action="ping"))
+    check("챗지피티 키는 403", st == 403, st)
+    check("챗지피티 403 안내에 이름", "챗지피티" in json.dumps(js, ensure_ascii=False), js)
+    st, js = http(url(key="ysk_revoked_muse_key", action="ping"))
+    check("뮤즈 키는 403", st == 403, st)
     st, js = http(url(key="ysk_room_keyring_key", action="ping"))
     check("키링 키는 403", st == 403, st)
     check("403 안내에 제외 문구", "제외" in json.dumps(js, ensure_ascii=False), js)
@@ -314,7 +347,7 @@ def run_tests(fn_port, mock_port):
     check("요메이츠 403 안내에 이름", "요메이츠" in json.dumps(js, ensure_ascii=False), js)
 
     print("\n[G] 사용 기록 (last_used_at/use_count)")
-    rows = [r for r in dump()["assistant_keys"] if r["assistant_id"] == "chatgpt"]
+    rows = [r for r in dump()["assistant_keys"] if r["assistant_id"] == "instinct" and r["key_prefix"] == "ysk_inst…oard"]
     check("초대키 use_count 기록", (rows[0].get("use_count") or 0) >= 1, rows[0].get("use_count"))
     check("초대키 last_used_at 기록", bool(rows[0].get("last_used_at")), rows[0].get("last_used_at"))
 
