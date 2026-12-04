@@ -41,7 +41,7 @@ create table if not exists public.assistants (
 -- ---------------------------------------------------------------------------
 create table if not exists public.messages (
   id          uuid primary key default gen_random_uuid(),
-  room        text not null default 'boardroom' check (room in ('boardroom', 'command', 'lounge')),
+  room        text not null default 'boardroom' check (room in ('boardroom', 'threads', 'command', 'lounge')),
   sender_id   text not null default 'user',
   sender_name text not null default '',
   role        text not null default 'assistant' check (role in ('assistant', 'user', 'system')),

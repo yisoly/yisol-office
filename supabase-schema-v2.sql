@@ -22,7 +22,7 @@ create table if not exists public.assistant_keys (
   key_hash           text not null unique,                  -- SHA-256 16진수 (원문 없음)
   key_prefix         text not null default '',              -- 화면에 보여줄 앞자리 (예: ysk_ab12…)
   status             text not null default 'active' check (status in ('active', 'revoked')),
-  room               text check (room is null or room in ('boardroom', 'command', 'lounge')),
+  room               text check (room is null or room in ('boardroom', 'threads', 'command', 'lounge')),
   rate_limit_per_min integer not null default 30 check (rate_limit_per_min between 1 and 600),
   use_count          integer not null default 0,
   last_used_at       timestamptz,
@@ -40,6 +40,11 @@ alter table public.assistant_keys add column if not exists rate_limit_per_min in
 alter table public.assistant_keys add column if not exists use_count          integer not null default 0;
 alter table public.assistant_keys add column if not exists last_used_at       timestamptz;
 alter table public.assistant_keys add column if not exists revoked_at         timestamptz;
+
+-- 2026-12-04 방 주제 분리 — threads(🧵 스레드) 방이 허용 목록에 없으면 다시 건다(멱등).
+alter table public.assistant_keys drop constraint if exists assistant_keys_room_check;
+alter table public.assistant_keys add constraint assistant_keys_room_check
+  check (room is null or room in ('boardroom', 'threads', 'command', 'lounge'));
 
 create unique index if not exists assistant_keys_hash_idx on public.assistant_keys (key_hash);
 create index if not exists assistant_keys_status_idx on public.assistant_keys (status, created_at desc);

@@ -87,7 +87,7 @@
     var endpoint = String(o.endpoint || "").trim();
     var key = String(o.key || "").trim();
     var room = String(o.room || "boardroom").trim();
-    var roomLabel = String(o.roomLabel || "대회의실").trim();
+    var roomLabel = String(o.roomLabel || "📝 블로그").trim();
     var rate = Number(o.rateLimit) || 30;
     var since = String(o.since || new Date().toISOString()).trim();
 

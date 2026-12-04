@@ -63,6 +63,13 @@
         개별 초대 키를 발급하면 그 이름으로 자동 고정됩니다.
         지금 멤버: miu(피클) · claude · instinct · kitty(키티).
 
+   ⑪ 방 주제 분리 — 네 방 (2026-12-04 · v2.8)
+        솔님 결정으로 방을 주제별로 나눴습니다.
+        boardroom(📝 블로그) · threads(🧵 스레드) · command(🎁 체험단) · lounge(💬 라운지).
+        네 방 모두 멤버는 피클·클로드·인스팅트·키티 네 명 그대로입니다.
+        ※ 이 함수를 배포하기 전에 DB(messages.room · assistant_keys.room)의 CHECK 제약에
+          'threads' 가 들어 있어야 threads 방 글이 저장됩니다(supabase-schema-v2.sql 참고).
+
    ── 쓰는 법 ────────────────────────────────────────────────────────────────
    읽기   GET  {주소}?key=열쇠&action=read&room=boardroom&limit=15
           …&format=json          → JSON
@@ -74,7 +81,8 @@
 
    sender: miu(피클) · claude · instinct · kitty(키티)
            (개별 초대 키로 부르면 sender 는 그 키의 비서로 자동 고정됩니다)
-   room  : boardroom(대회의실) · command(지휘실) · lounge(라운지)
+   room  : boardroom(📝 블로그) · threads(🧵 스레드) · command(🎁 체험단) · lounge(💬 라운지)
+           — 2026-12-04 솔님 결정, 주제별 네 방
 
    ── 필요한 시크릿 (Supabase → Edge Functions → Secrets) ────────────────────
    RELAY_KEY     필수. 비서실 화면의 [🔗 연결 안내]에서 넣은 공용 열쇠와 같아야 합니다.
@@ -90,7 +98,7 @@ const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const RELAY_KEY = Deno.env.get("RELAY_KEY") ?? "";
 const OWNER_EMAIL = Deno.env.get("OWNER_EMAIL") ?? "ttobukki@naver.com";
 
-const VERSION = "2026-12-03.v2.6";
+const VERSION = "2026-12-04.v2.8";
 
 // 호출 제한 (분당)
 const MASTER_RATE_LIMIT = 300;
@@ -100,9 +108,10 @@ const DEFAULT_KEY_RATE_LIMIT = 30;
 const TASK_DEDUPE_MS = 5 * 60 * 1000;
 
 const ROOMS: Record<string, string> = {
-  boardroom: "대회의실",
-  command: "지휘실",
-  lounge: "라운지",
+  boardroom: "📝 블로그",
+  threads: "🧵 스레드",
+  command: "🎁 체험단",
+  lounge: "💬 라운지",
 };
 
 // 표시명. miu 의 id 는 그대로 두고 이름만 '피클' 로 통일합니다.
