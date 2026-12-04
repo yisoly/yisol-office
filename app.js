@@ -134,12 +134,17 @@
   ];
 
   const LS_KEY = "yisol-office.v1";
+  // 방별 '마지막으로 읽은 시각' — 방 탭의 새 글 뱃지를 세는 기준. 이 브라우저에만 남긴다.
+  const READ_KEY = "yisol-office.read.v1";
   // publishable(sb_publishable_…) 키를 정식으로 인식하는 버전으로 고정
   const SDK_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js";
 
   /* ---------------------------------------------------------------- 상태 */
 
   const db = { messages: [], tasks: [], assistants: [], memos: [] };
+
+  // { boardroom: ISO시각, threads: …, command: …, lounge: … } — 방을 열 때마다 올린다.
+  let roomReadAt = {};
 
   const state = {
     room: "boardroom",
@@ -258,6 +263,88 @@
 
   function roomById(id) {
     return ROOMS.find((r) => r.id === id) || ROOMS[0];
+  }
+
+  /* ------------------------------------------------ 방 탭 새 글 뱃지 */
+
+  function loadRoomReadAt() {
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(READ_KEY) || "{}") || {};
+    } catch (err) {
+      saved = {};
+    }
+    const reads = {};
+    ROOMS.forEach((room) => {
+      const value = saved && typeof saved[room.id] === "string" ? saved[room.id] : "";
+      const time = value ? new Date(value).getTime() : NaN;
+      reads[room.id] = isNaN(time) ? "" : new Date(time).toISOString();
+    });
+    return reads;
+  }
+
+  function saveRoomReadAt() {
+    try {
+      localStorage.setItem(READ_KEY, JSON.stringify(roomReadAt));
+    } catch (err) {
+      /* 저장 공간이 없거나 시크릿 모드면 조용히 넘어간다 */
+    }
+  }
+
+  function messageTime(m) {
+    const t = new Date((m && m.created_at) || 0).getTime();
+    return isNaN(t) ? 0 : t;
+  }
+
+  function latestMessageAt(roomId) {
+    let latest = 0;
+    db.messages.forEach((m) => {
+      if (m.room !== roomId) return;
+      const t = messageTime(m);
+      if (t > latest) latest = t;
+    });
+    return latest;
+  }
+
+  // 그 방의 '새 글'만 센다 — 내가 쓴 글과 방 안내문(시스템)은 빼고, 지금 보고 있는 방은 0.
+  function unreadCount(roomId) {
+    if (roomId === state.room) return 0;
+    const readAt = roomReadAt[roomId] ? new Date(roomReadAt[roomId]).getTime() : Date.now();
+    let count = 0;
+    db.messages.forEach((m) => {
+      if (m.room !== roomId) return;
+      if (m.role === "user" || m.sender_id === "user") return;
+      if (m.role === "system" || m.kind === "system") return;
+      if (messageTime(m) > readAt) count += 1;
+    });
+    return count;
+  }
+
+  function badgeLabel(count) {
+    return count > 99 ? "99+" : String(count);
+  }
+
+  // 방을 보고 있는 동안에는 새 글이 쌓이지 않게 마지막 읽은 시각을 가장 최근 글(또는 지금)까지 올린다.
+  function markRoomRead(roomId) {
+    if (!roomId) return false;
+    const stamp = Math.max(Date.now(), latestMessageAt(roomId));
+    const before = roomReadAt[roomId] ? new Date(roomReadAt[roomId]).getTime() : 0;
+    if (stamp <= before) return false;
+    roomReadAt[roomId] = new Date(stamp).toISOString();
+    saveRoomReadAt();
+    return true;
+  }
+
+  // 처음 여는 기기에서는 지금을 기준으로 시작 — 예전 글이 전부 새 글로 뜨지 않게.
+  function primeRoomReadAt() {
+    let changed = false;
+    ROOMS.forEach((room) => {
+      if (roomReadAt[room.id]) return;
+      roomReadAt[room.id] = nowIso();
+      changed = true;
+    });
+    if (changed) saveRoomReadAt();
+    markRoomRead(state.room);
   }
 
   function assistantById(id) {
@@ -940,6 +1027,8 @@
     if (missing.length) await seedAssistantsRemote(missing);
 
     state.conn = "live";
+    roomReadAt = loadRoomReadAt();
+    primeRoomReadAt();
     renderAll();
     subscribeRealtime();
     toast("비서실을 열었어요 · 실시간 동기화 중");
@@ -1080,7 +1169,10 @@
   }
 
   function renderTable(table) {
-    if (table === "messages") renderChat();
+    if (table === "messages") {
+      renderChat();
+      renderRoomTabs();
+    }
     if (table === "assistants") {
       renderRoomTabs();
       renderRoomStatus();
@@ -1187,11 +1279,16 @@
     wrap.innerHTML = ROOMS.map((room) => {
       const on = room.members.filter((id) => assistantById(id).status === "on").length;
       const active = room.id === state.room;
+      const unread = unreadCount(room.id);
+      const badge = unread
+        ? '<span class="room-badge" data-count="' + unread + '" aria-hidden="true">' + badgeLabel(unread) + "</span>"
+        : "";
       return (
-        '<button type="button" class="room-pill' + (active ? " is-active" : "") + '" role="tab" aria-selected="' + active +
+        '<button type="button" class="room-pill' + (active ? " is-active" : "") + (unread ? " has-unread" : "") +
+        '" role="tab" aria-selected="' + active +
         '" data-room="' + room.id + '" title="' + esc(room.desc) + '">' +
-        '<span aria-hidden="true">' + room.icon + "</span>" + esc(room.name) +
-        '<span class="sr-only"> · ON ' + on + "명</span></button>"
+        '<span aria-hidden="true">' + room.icon + "</span>" + esc(room.name) + badge +
+        '<span class="sr-only"> · ON ' + on + "명" + (unread ? " · 새 글 " + unread + "개" : "") + "</span></button>"
       );
     }).join("");
   }
@@ -1373,6 +1470,8 @@
 
     list.innerHTML = html;
     if (state.stick) scrollToBottom();
+    // 보고 있는 방은 읽은 것으로 — 새 글이 와도 뱃지가 쌓이지 않는다(탭이 가려져 있으면 나중에).
+    if (!document.hidden) markRoomRead(state.room);
   }
 
   function scrollToBottom() {
@@ -1386,6 +1485,7 @@
   function setRoom(roomId) {
     if (!roomById(roomId)) return;
     state.room = roomId;
+    markRoomRead(roomId); // 방에 들어오면 그 방의 새 글 뱃지는 바로 지운다
     const room = roomById(roomId);
     if (state.recipient !== "all" && room.members.indexOf(state.recipient) === -1) state.recipient = "all";
     state.stick = true;
@@ -2250,6 +2350,25 @@
     const badge = $("#connBadge");
     if (badge) badge.addEventListener("click", () => toast(badge.title));
 
+    // 다른 탭에서 글이 올라오거나 읽으면(데모 모드) 바로 맞춰 그린다.
+    window.addEventListener("storage", (e) => {
+      if (client || !e || e.key !== LS_KEY) return;
+      const saved = loadLocal();
+      if (!saved) return;
+      db.messages = saved.messages;
+      db.tasks = saved.tasks;
+      db.assistants = saved.assistants;
+      db.memos = saved.memos;
+      renderAll();
+    });
+
+    // 폰을 다시 켜거나 다른 앱에서 돌아오면, 보고 있는 방의 새 글은 읽은 것으로 넘긴다.
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      markRoomRead(state.room);
+      renderRoomTabs();
+    });
+
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closeModal();
     });
@@ -2369,6 +2488,8 @@
     // Supabase를 안 쓰는 로컬 데모 모드: 로그인 없이 바로 연다.
     if (!hasRemote) {
       useLocalData();
+      roomReadAt = loadRoomReadAt();
+      primeRoomReadAt();
       state.ready = true;
       state.conn = "demo";
       state.auth = "off";

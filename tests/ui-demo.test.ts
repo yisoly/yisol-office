@@ -94,7 +94,7 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
 
   const roomStatus = doc.querySelector("#roomStatus")?.textContent || "";
   ok("대회의실 상태줄이 ON 4명", roomStatus.includes("ON 4명"), roomStatus);
-  const roomPills = Array.from(doc.querySelectorAll("#roomTabs .room-pill")).map((p) => p.getAttribute("data-room"));
+  const roomPills = Array.from(doc.querySelectorAll("#roomTabs .room-pill")).map((p: any) => p.getAttribute("data-room"));
   ok(
     "방은 블로그·스레드·체험단·라운지 네 곳",
     JSON.stringify(roomPills) === JSON.stringify(["boardroom", "threads", "command", "lounge"]),
@@ -128,9 +128,9 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   };
 
   // ── 받는 비서 칩: 다섯 개 한 줄 + 누르면 @멘션 자동 삽입 ──
-  const chipIds = Array.from(doc.querySelectorAll("#recipients .recipient")).map((b) => b.getAttribute("data-recipient"));
+  const chipIds = Array.from(doc.querySelectorAll("#recipients .recipient")).map((b: any) => b.getAttribute("data-recipient"));
   ok("받는 비서 칩이 전체+네 명", JSON.stringify(chipIds) === JSON.stringify(["all", "miu", "claude", "instinct", "kitty"]), JSON.stringify(chipIds));
-  const chipLabels = Array.from(doc.querySelectorAll("#recipients .recipient .recipient-name")).map((s) => s.textContent);
+  const chipLabels = Array.from(doc.querySelectorAll("#recipients .recipient .recipient-name")).map((s: any) => s.textContent);
   ok("칩 이름이 전체·피클·클로드·인스팅트·키티", JSON.stringify(chipLabels) === JSON.stringify(["전체", "피클", "클로드", "인스팅트", "키티"]), JSON.stringify(chipLabels));
   const css = read("styles.css");
   ok("받는 비서 줄은 줄바꿈하지 않는다(flex-wrap: nowrap)", /\.recipients\s*\{[^}]*flex-wrap:\s*nowrap/.test(css), (css.match(/\.recipients\s*\{[^}]*\}/) || [""])[0]);
@@ -190,7 +190,7 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   ok("초대 칩에 키링 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("키링"), doc.querySelector("#invitePresets")?.textContent || "");
   ok("초대 칩에 뮤즈 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("뮤즈"), doc.querySelector("#invitePresets")?.textContent || "");
   ok("초대 칩에 챗지피티 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("챗지피티"), doc.querySelector("#invitePresets")?.textContent || "");
-  const inviteRoomOptions = Array.from(doc.querySelectorAll("#inviteRoom option")).map((o) => o.getAttribute("value"));
+  const inviteRoomOptions = Array.from(doc.querySelectorAll("#inviteRoom option")).map((o: any) => o.getAttribute("value"));
   ok(
     "초대 키 방 선택지가 네 방 + 모두",
     JSON.stringify(inviteRoomOptions) === JSON.stringify(["boardroom", "threads", "command", "lounge", "all"]),
@@ -285,4 +285,171 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   failures.forEach((f) => console.log("  · " + f));
   if (failures.length) throw new Error("UI 테스트 실패 " + failures.length + "건");
   dom.window.close();
+});
+
+/* ---------------------------------------------------------------------------
+   방 탭 새 글 뱃지 — 안 읽은 글 수가 방 탭에 뜨고, 방을 열면 바로 지워진다.
+   --------------------------------------------------------------------------- */
+
+const ASSISTANTS_FOUR = [
+  { id: "miu", name: "피클", role: "메인비서", avatar: "assets/avatars/miu.jpg", accent: "#7B4B24", status: "on", areas: [], summary: "", sort_order: 1 },
+  { id: "claude", name: "클로드", role: "맥 실무비서", avatar: "assets/avatars/claude.jpg", accent: "#C96442", status: "on", areas: [], summary: "", sort_order: 2 },
+  { id: "instinct", name: "인스팅트", role: "서브비서", avatar: "assets/avatars/instinct-v3.jpg", accent: "#B8860B", status: "on", areas: [], summary: "", sort_order: 3 },
+  { id: "kitty", name: "키티", role: "Gmail 감시", avatar: "assets/avatars/kitty.jpg", accent: "#E36A93", status: "on", areas: [], summary: "", sort_order: 4 },
+];
+
+function bootOffice(stored: unknown, readAt: Record<string, string> | null) {
+  const html = read("index.html").replace(/<script src="[^"]+"><\/script>/g, "");
+  const dom = new JSDOM(html, {
+    runScripts: "outside-only",
+    url: "https://yisoly.github.io/yisol-office/",
+    pretendToBeVisual: true,
+  });
+  const win = dom.window as unknown as Record<string, any>;
+  Object.defineProperty(win, "crypto", { value: crypto, configurable: true });
+  win.TextEncoder = TextEncoder;
+  win.TextDecoder = TextDecoder;
+  win.localStorage.setItem("yisol-office.v1", JSON.stringify(stored));
+  if (readAt) win.localStorage.setItem("yisol-office.read.v1", JSON.stringify(readAt));
+  win.eval(read("config.js"));
+  win.APP_CONFIG.SUPABASE_URL = "https://example.supabase.co";
+  win.APP_CONFIG.SUPABASE_ANON_KEY = "";
+  win.eval(read("invite-kit.js"));
+  win.eval(read("app.js"));
+  try {
+    win.document.dispatchEvent(new win.Event("DOMContentLoaded"));
+  } catch (_err) {
+    /* 이미 시작했으면 무시 */
+  }
+  return { dom, win, doc: win.document };
+}
+
+Deno.test("방 탭에 안 읽은 새 글 수 뱃지가 뜨고 방을 열면 지워진다", async () => {
+  pass = 0;
+  failures.length = 0;
+
+  const NOW = Date.now();
+  const iso = (msAgo: number) => new Date(NOW - msAgo).toISOString();
+  const MIN = 60000;
+  const HOUR = 60 * MIN;
+
+  const lounge: any[] = [];
+  for (let i = 1; i <= 101; i += 1) {
+    lounge.push({
+      id: "l-" + i,
+      room: "lounge",
+      sender_id: "claude",
+      sender_name: "클로드",
+      role: "assistant",
+      kind: "text",
+      body: "라운지 글 " + i,
+      recipient: "all",
+      created_at: iso(i * 1000),
+    });
+  }
+
+  const stored = {
+    assistants: ASSISTANTS_FOUR,
+    messages: [
+      { id: "b-1", room: "boardroom", sender_id: "claude", sender_name: "클로드", role: "assistant", kind: "text", body: "블로그 원고 검수 마쳤어요", recipient: "all", created_at: iso(5 * MIN) },
+      { id: "t-old", room: "threads", sender_id: "claude", sender_name: "클로드", role: "assistant", kind: "text", body: "어제 스레드 초안", recipient: "all", created_at: iso(3 * HOUR) },
+      { id: "t-new", room: "threads", sender_id: "claude", sender_name: "클로드", role: "assistant", kind: "text", body: "오늘 스레드 발행 완료", recipient: "all", created_at: iso(20 * MIN) },
+      { id: "t-mine", room: "threads", sender_id: "user", sender_name: "이솔", role: "user", kind: "text", body: "이건 내가 쓴 글", recipient: "all", created_at: iso(10 * MIN) },
+      { id: "c-1", room: "command", sender_id: "instinct", sender_name: "인스팅트", role: "assistant", kind: "text", body: "체험단 신청 결과 정리", recipient: "all", created_at: iso(30 * MIN) },
+      { id: "c-2", room: "command", sender_id: "kitty", sender_name: "키티", role: "assistant", kind: "text", body: "레뷰 당첨 메일 확인", recipient: "all", created_at: iso(5 * MIN) },
+      { id: "c-sys", room: "command", sender_id: "system", sender_name: "비서실", role: "system", kind: "system", body: "🎁 체험단 방 안내문", recipient: "all", created_at: iso(4 * MIN) },
+      ...lounge,
+    ],
+    tasks: [],
+    memos: [],
+  };
+
+  const readAt = { boardroom: iso(HOUR), threads: iso(HOUR), command: iso(HOUR), lounge: iso(HOUR) };
+  const { dom, win, doc } = bootOffice(stored, readAt);
+  await sleep(150);
+
+  const pill = (room: string) => doc.querySelector('#roomTabs [data-room="' + room + '"]');
+  const badge = (room: string) => doc.querySelector('#roomTabs [data-room="' + room + '"] .room-badge');
+  const count = (room: string) => badge(room)?.getAttribute("data-count") || "0";
+  const readMs = (room: string) => {
+    const saved = JSON.parse(win.localStorage.getItem("yisol-office.read.v1") || "{}");
+    return new Date(saved[room] || 0).getTime();
+  };
+  const click = (selector: string) => {
+    const el = doc.querySelector(selector);
+    if (!el) throw new Error("없는 요소: " + selector);
+    el.dispatchEvent(new win.MouseEvent("click", { bubbles: true, cancelable: true }));
+  };
+
+  // ── 처음 불러올 때: 마지막으로 읽은 뒤에 온 글만 센다 ──
+  ok("보고 있는 방(블로그)에는 뱃지가 없다", !badge("boardroom"), String(badge("boardroom")));
+  ok("스레드 뱃지는 새 글 1개 — 내가 쓴 글은 빼고", count("threads") === "1", count("threads"));
+  ok("체험단 뱃지는 새 글 2개 — 시스템 안내문은 빼고", count("command") === "2", count("command"));
+  ok("라운지 뱃지는 99+ 로 줄여 쓴다", badge("lounge")?.textContent === "99+" && count("lounge") === "101", String(badge("lounge")?.textContent));
+  ok("뱃지 숫자가 화면 글자로도 보인다", badge("threads")?.textContent === "1" && badge("command")?.textContent === "2");
+  ok("새 긴 방은 sr-only 에도 몇 개인지 남긴다", (pill("command")?.textContent || "").includes("새 글 2개"), pill("command")?.textContent || "");
+  ok("새 글이 있는 방은 has-unread 표시", pill("command")?.classList.contains("has-unread") === true);
+  ok("처음 연 방의 읽은 시각은 지금으로 올라간다", readMs("boardroom") >= NOW - 5000, String(readMs("boardroom") - NOW));
+  ok("읽지 않은 방의 읽은 시각은 그대로", readMs("threads") === new Date(iso(HOUR)).getTime(), String(readMs("threads")));
+
+  // ── 방을 누르면 그 방 뱃지가 바로 지워진다 ──
+  click('[data-room="threads"]');
+  await sleep(80);
+  ok("스레드 방을 열면 뱃지가 사라진다", !badge("threads"));
+  ok("스레드 탭 has-unread 도 사라진다", pill("threads")?.classList.contains("has-unread") !== true);
+  ok("연 방의 읽은 시각이 가장 최근 글까지 올라간다", readMs("threads") >= new Date(iso(20 * MIN)).getTime(), String(readMs("threads") - new Date(iso(20 * MIN)).getTime()));
+  ok("다른 방(체험단) 뱃지는 그대로 2", count("command") === "2", count("command"));
+
+  // ── 다른 탭에서 새 글이 올라오면(데모 모드) 안 보고 있는 방에 뱃지가 붙는다 ──
+  const pushNew = (row: any) => {
+    const savedNow = JSON.parse(win.localStorage.getItem("yisol-office.v1") || "{}");
+    savedNow.messages = (savedNow.messages || []).concat([row]);
+    const json = JSON.stringify(savedNow);
+    win.localStorage.setItem("yisol-office.v1", json);
+    win.dispatchEvent(
+      new win.StorageEvent("storage", { key: "yisol-office.v1", newValue: json, storageArea: win.localStorage }),
+    );
+  };
+  const at = new Date().toISOString();
+  pushNew({ id: "c-3", room: "command", sender_id: "claude", sender_name: "클로드", role: "assistant", kind: "text", body: "새 체험단 보고", recipient: "all", created_at: at });
+  pushNew({ id: "b-2", room: "boardroom", sender_id: "claude", sender_name: "클로드", role: "assistant", kind: "text", body: "새 블로그 검수 보고", recipient: "all", created_at: at });
+  pushNew({ id: "t-3", room: "threads", sender_id: "claude", sender_name: "클로드", role: "assistant", kind: "text", body: "보고 있는 방에 새 글", recipient: "all", created_at: at });
+  await sleep(120);
+
+  ok("새 글이 오면 체험단 뱃지가 3으로 늘어난다", count("command") === "3", count("command"));
+  ok("블로그 방은 지금 안 보고 있어 뱃지가 1 붙는다", count("boardroom") === "1", count("boardroom"));
+  ok("지금 보고 있는 스레드 방에는 뱃지가 안 붙는다", !badge("threads"));
+
+  click('[data-room="command"]');
+  await sleep(80);
+  ok("체험단 방을 열면 3이 지워진다", !badge("command"));
+  ok("블로그 뱃지는 남아 있다", count("boardroom") === "1", count("boardroom"));
+
+  click('[data-room="boardroom"]');
+  click('[data-room="lounge"]');
+  await sleep(80);
+  ok("모든 방을 돌면 뱃지가 모두 사라진다", doc.querySelectorAll("#roomTabs .room-badge").length === 0);
+  const readsAll = JSON.parse(win.localStorage.getItem("yisol-office.read.v1") || "{}");
+  ok("네 방 모두 읽은 시각이 저장된다", ["boardroom", "threads", "command", "lounge"].every((r) => !!readsAll[r]), Object.keys(readsAll).join(","));
+
+  // ── 저장된 읽은 시각이 없으면(새 기기) 예전 글이 전부 새 글로 뜨지 않는다 ──
+  const fresh = bootOffice(stored, null);
+  await sleep(150);
+  ok("새 기기 첫 화면에는 뱃지가 없다", fresh.doc.querySelectorAll("#roomTabs .room-badge").length === 0);
+  const freshReads = JSON.parse(fresh.win.localStorage.getItem("yisol-office.read.v1") || "{}");
+  ok("첫 화면에서 네 방 읽은 시각을 지금으로 채운다", ["boardroom", "threads", "command", "lounge"].every((r) => new Date(freshReads[r] || 0).getTime() >= NOW - 5000), JSON.stringify(freshReads));
+
+  // ── 스타일: 뱃지는 작고, 모바일에서도 네 방이 한 줄 ──
+  const css = read("styles.css");
+  ok("뱃지 스타일이 있다", /\.room-badge\s*\{[^}]*border-radius:\s*999px/.test(css));
+  ok("방 탭 줄은 줄바꿈하지 않는다", !/\.room-tabs\s*\{[^}]*flex-wrap:\s*wrap/.test(css));
+  const small = css.match(/@media \(max-width: 480px\) \{([\s\S]*?)\n\}/);
+  ok("좁은 폰용 방 탭 축소 규칙이 있다", !!small && /\.room-pill\s*\{[^}]*padding:\s*5px 7px/.test(small[1]) && /\.room-badge\s*\{[^}]*min-width:\s*14px/.test(small[1]), small ? small[1].trim().slice(0, 120) : "없음");
+
+  console.log("");
+  console.log("PASS " + pass + " / FAIL " + failures.length);
+  failures.forEach((f) => console.log("  · " + f));
+  dom.window.close();
+  fresh.dom.window.close();
+  if (failures.length) throw new Error("새 글 뱃지 테스트 실패 " + failures.length + "건");
 });
