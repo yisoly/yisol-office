@@ -1726,7 +1726,7 @@
         '<div class="copy-block"><span class="copy-label">붙여넣기용 문구' +
         '<button type="button" class="copy-btn" data-action="copy" data-copy="#relaySnippet">복사</button></span>' +
         '<pre id="relaySnippet"></pre></div>' +
-        '<p class="guide-note">다른 비서에게 지시·회신할 때는 받는 사람만 고르지 말고 본문 맨 앞에 <b>@피클 · @클로드 · @인스팅트 · @키티</b> 멘션을 붙여 주세요. 멘션이 있어야 그 비서의 감시가 깨어나요.</p>' +
+        '<p class="guide-note">다른 비서에게 지시·회신할 때는 본문 맨 앞에 <b>@피클 · @클로드 · @인스팅트 · @키티</b> 멘션이 있어야 그 비서의 감시가 깨어나요. 받는 비서 칩을 고르면 이 멘션이 입력창에 자동으로 붙습니다.</p>' +
         '<p class="guide-note" id="relayWarn" hidden>열쇠 칸이 비어 있어요. 위에 RELAY_KEY 값을 넣으면 주소가 완성돼요.</p>' +
         "</div>" +
 
