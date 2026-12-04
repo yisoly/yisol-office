@@ -121,6 +121,46 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
     el.dispatchEvent(new win.MouseEvent("click", { bubbles: true, cancelable: true }));
   };
 
+  // ── 받는 비서 칩: 다섯 개 한 줄 + 누르면 @멘션 자동 삽입 ──
+  const chipIds = Array.from(doc.querySelectorAll("#recipients .recipient")).map((b) => b.getAttribute("data-recipient"));
+  ok("받는 비서 칩이 전체+네 명", JSON.stringify(chipIds) === JSON.stringify(["all", "miu", "claude", "instinct", "kitty"]), JSON.stringify(chipIds));
+  const chipLabels = Array.from(doc.querySelectorAll("#recipients .recipient .recipient-name")).map((s) => s.textContent);
+  ok("칩 이름이 전체·피클·클로드·인스팅트·키티", JSON.stringify(chipLabels) === JSON.stringify(["전체", "피클", "클로드", "인스팅트", "키티"]), JSON.stringify(chipLabels));
+  const css = read("styles.css");
+  ok("받는 비서 줄은 줄바꿈하지 않는다(flex-wrap: nowrap)", /\.recipients\s*\{[^}]*flex-wrap:\s*nowrap/.test(css), (css.match(/\.recipients\s*\{[^}]*\}/) || [""])[0]);
+  ok("칩 이름은 말줄임(ellipsis)", css.includes(".recipient-name") && /\.recipient-name\s*\{[^}]*text-overflow:\s*ellipsis/.test(css));
+
+  const inputEl = doc.querySelector("#messageInput") as any;
+  click('[data-recipient="miu"]');
+  ok("피클 칩을 누르면 @피클 이 앞에 붙는다", inputEl.value === "@피클 ", JSON.stringify(inputEl.value));
+  ok("피클 칩이 선택 상태", (doc.querySelector('[data-recipient="miu"]')?.classList.contains("is-active")) === true);
+
+  inputEl.value = "@피클 건강검진 미수검자 명단 정리해줘";
+  click('[data-recipient="claude"]');
+  ok("클로드로 바꾸면 앞 멘션만 교체되고 본문은 남는다", inputEl.value === "@클로드 건강검진 미수검자 명단 정리해줘", JSON.stringify(inputEl.value));
+
+  click('[data-recipient="all"]');
+  ok("전체를 누르면 네 명 멘션이 앞에 들어간다", inputEl.value === "@피클 @클로드 @인스팅트 @키티 건강검진 미수검자 명단 정리해줘", JSON.stringify(inputEl.value));
+  click('[data-recipient="all"]');
+  ok("전체를 다시 눌러도 멘션이 겹치지 않는다", inputEl.value === "@피클 @클로드 @인스팅트 @키티 건강검진 미수검자 명단 정리해줘", JSON.stringify(inputEl.value));
+
+  click('[data-recipient="kitty"]');
+  inputEl.value = "@키티 크몽 승인 메일 확인해줘";
+  (doc.querySelector("#composer") as any).dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+  await sleep(150);
+  ok("전송 뒤 입력창이 비워진다", inputEl.value === "", JSON.stringify(inputEl.value));
+  const activeAfterSend = doc.querySelector("#recipients .recipient.is-active")?.getAttribute("data-recipient");
+  ok("전송 뒤 선택은 전체로 돌아간다", activeAfterSend === "all", String(activeAfterSend));
+  const storedAfterSend = JSON.parse(win.localStorage.getItem("yisol-office.v1") || "{}");
+  const lastSent = (storedAfterSend.messages || []).slice(-1)[0];
+  ok("보낸 글 본문에 @멘션이 함께 들어간다", String(lastSent?.body || "").startsWith("@키티 "), String(lastSent?.body || ""));
+
+  click('[data-room="lounge"]');
+  click('[data-recipient="all"]');
+  ok("라운지 전체 멘션은 방 멤버만(피클·인스팅트)", inputEl.value === "@피클 @인스팅트 ", JSON.stringify(inputEl.value));
+  inputEl.value = "";
+  click('[data-room="boardroom"]');
+
   click("#inviteBtn");
   await sleep(150);
 

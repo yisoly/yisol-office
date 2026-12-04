@@ -1185,13 +1185,90 @@
         const active = state.recipient === id;
         const label = id === "all" ? "전체" : assistantName(id);
         const face = id === "all" ? '<span class="emoji" aria-hidden="true">👥</span>' : chipAvatar(assistantById(id));
+        // 이름은 한 줄 유지·말줄임이 되도록 span 으로 감싼다(좁은 폰에서도 다섯 칩이 한 줄).
         return (
           '<button type="button" class="recipient' + (active ? " is-active" : "") + '" data-recipient="' + esc(id) +
-          '" aria-pressed="' + active + '">' + face +
-          esc(label) + "</button>"
+          '" aria-pressed="' + active + '" title="' + esc(label) + '에게">' + face +
+          '<span class="recipient-name">' + esc(label) + "</span></button>"
         );
       })
       .join("");
+  }
+
+  /* ---------------------------------------------------- 받는 비서 → @멘션 자동 넣기 */
+
+  /* 비서실 규칙: 본문 맨 앞에 @피클 · @클로드 · @인스팅트 · @키티 를 붙여야
+     그 비서의 감시가 깨어난다. 칩을 고르면 그 멘션을 자동으로 채워 준다. */
+
+  function escapeRegExp(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function mentionNames() {
+    const names = ASSISTANT_SEED.map((a) => a.name);
+    db.assistants.forEach((a) => {
+      if (a && a.name) names.push(a.name);
+    });
+    // 긴 이름부터(‘인스팅트’ 가 ‘인스’ 보다 먼저) 맞도록 정렬
+    return Array.from(new Set(names)).sort((a, b) => b.length - a.length);
+  }
+
+  /* 맨 앞에 붙어 있던 자동 멘션(@이름 뭉치)만 걷어내고 본문은 그대로 남긴다. */
+  function stripMentionPrefix(text) {
+    let rest = String(text == null ? "" : text);
+    const names = mentionNames().filter(Boolean);
+    if (!names.length) return rest;
+    const re = new RegExp("^\\s*@(?:" + names.map(escapeRegExp).join("|") + ")(?![가-힣A-Za-z0-9])\\s*");
+    for (let i = 0; i < 12; i += 1) {
+      const hit = rest.match(re);
+      if (!hit) break;
+      rest = rest.slice(hit[0].length);
+    }
+    return rest;
+  }
+
+  /* 전체 = 이 방의 모든 비서, 한 명 = 그 비서 한 명 */
+  function mentionTargets(recipientId) {
+    const room = roomById(state.room);
+    if (recipientId === "all") return room.members.slice();
+    return [recipientId];
+  }
+
+  function mentionPrefixFor(recipientId) {
+    const names = mentionTargets(recipientId).map((id) => assistantName(id)).filter(Boolean);
+    if (!names.length) return "";
+    return names.map((n) => "@" + n).join(" ") + " ";
+  }
+
+  /* 입력창 앞의 멘션만 새 멘션으로 바꾸고, 사용자가 써 둔 본문은 그대로 둔다. */
+  function applyMentionToInput(recipientId) {
+    const input = $("#messageInput");
+    if (!input) return;
+    const prefix = mentionPrefixFor(recipientId);
+    if (!prefix) return;
+    const body = stripMentionPrefix(input.value);
+    input.value = prefix + body;
+    autoGrow(input);
+    input.focus();
+    const pos = body ? input.value.length : prefix.length;
+    try {
+      input.setSelectionRange(pos, pos);
+    } catch (_err) {
+      /* selectionRange 를 못 쓰는 브라우저는 커서 이동만 생략 */
+    }
+  }
+
+  /* 전송 뒤에는 입력창과 받는 비서 선택을 처음 상태로 되돌린다. */
+  function resetComposer() {
+    const input = $("#messageInput");
+    if (input) {
+      input.value = "";
+      autoGrow(input);
+    }
+    if (state.recipient !== "all") {
+      state.recipient = "all";
+      renderRecipients();
+    }
   }
 
   function senderNameOf(m) {
@@ -2091,9 +2168,9 @@
           input.focus();
           return;
         }
-        input.value = "";
-        autoGrow(input);
-        sendMessage(text, state.recipient);
+        const target = state.recipient;
+        resetComposer();
+        sendMessage(text, target);
       });
     }
 
@@ -2105,9 +2182,9 @@
           e.preventDefault();
           const text = input.value;
           if (!text.trim()) return;
-          input.value = "";
-          autoGrow(input);
-          sendMessage(text, state.recipient);
+          const target = state.recipient;
+          resetComposer();
+          sendMessage(text, target);
         }
       });
     }
@@ -2157,12 +2234,12 @@
       return;
     }
 
-    const recipientBtn = e.target.closest("[data-recipient]");
+    const recipientBtn = e.target.closest("#recipients [data-recipient]");
     if (recipientBtn) {
       state.recipient = recipientBtn.dataset.recipient;
       renderRecipients();
-      const input = $("#messageInput");
-      if (input) input.focus();
+      // 칩을 고르면 입력창 맨 앞에 @멘션이 따라 들어간다(본문은 유지).
+      applyMentionToInput(state.recipient);
       return;
     }
 
