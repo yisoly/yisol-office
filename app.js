@@ -30,13 +30,6 @@
       members: ["miu", "claude", "instinct", "kitty"]
     },
     {
-      id: "command",
-      icon: "🎯",
-      name: "지휘실",
-      desc: "지시와 보고 — 실행이 바로 붙는 방",
-      members: ["miu", "claude", "kitty"]
-    },
-    {
       id: "lounge",
       icon: "🛋️",
       name: "라운지",
@@ -387,17 +380,6 @@
         12,
         "네, 내일 9시까지 명단과 통보 문구 정리해서 작업실 카드로 올려둘게요 👍"
       ),
-
-      m("command", "system", 240, "지시와 보고만 오가는 방입니다.", { kind: "system", role: "system" }),
-      m(
-        "command",
-        "miu",
-        180,
-        "오늘 오후 일정 정리했습니다.\n17시까지 인계서류 발송 확인, 18시 급여대장 발송이 남았어요."
-      ),
-      m("command", "user", 170, "급여대장은 클로드가 최종 검토 중이야.", { recipient: "claude" }),
-      m("command", "claude", 158, "검토 끝났습니다. 발송만 남았습니다."),
-      m("command", "miu", 150, "제가 18시에 발송하고 결과 여기에 남길게요."),
 
       m("lounge", "system", 320, "가볍게 이야기하는 방입니다.", { kind: "system", role: "system" }),
       m("lounge", "miu", 292, "저는 쿠팡 특가 뒤지는 중이에요. 이솔 님 취향(무난한 색) 위주로 보고 있습니다."),
@@ -1710,9 +1692,8 @@
   ];
   const INVITE_ROOMS = [
     { value: "boardroom", label: "대회의실" },
-    { value: "command", label: "지휘실" },
     { value: "lounge", label: "라운지" },
-    { value: "all", label: "세 방 모두" }
+    { value: "all", label: "두 방 모두" }
   ];
   const INVITE_RATES = [10, 30, 60, 120];
 
@@ -1752,7 +1733,7 @@
 
   function inviteRoomLabel(room) {
     const found = INVITE_ROOMS.find((r) => r.value === room);
-    return found ? found.label : "세 방 모두";
+    return found ? found.label : "두 방 모두";
   }
 
   function invitePromptFor(row, raw) {
@@ -1764,7 +1745,7 @@
       endpoint: relayEndpoint(),
       key: raw,
       room: room,
-      roomLabel: row.room ? inviteRoomLabel(row.room) : "세 방 모두(예: 대회의실 room=boardroom)",
+      roomLabel: row.room ? inviteRoomLabel(row.room) : "두 방 모두(예: 대회의실 room=boardroom)",
       rateLimit: row.rate_limit_per_min || 30,
       since: new Date().toISOString()
     });

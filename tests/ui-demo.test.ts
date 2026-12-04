@@ -94,6 +94,9 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
 
   const roomStatus = doc.querySelector("#roomStatus")?.textContent || "";
   ok("대회의실 상태줄이 ON 4명", roomStatus.includes("ON 4명"), roomStatus);
+  const roomPills = Array.from(doc.querySelectorAll("#roomTabs .room-pill")).map((p) => p.getAttribute("data-room"));
+  ok("방은 대회의실·라운지 두 곳만", JSON.stringify(roomPills) === JSON.stringify(["boardroom", "lounge"]), JSON.stringify(roomPills));
+  ok("지휘실 탭이 없다", !(doc.querySelector("#roomTabs")?.textContent || "").includes("지휘실"), doc.querySelector("#roomTabs")?.textContent || "");
   ok("제외한 키링의 과거 글이 이름과 함께 보인다", chatText.includes("키링") && chatText.includes("지난주 배송 3건"), chatText.slice(0, 200));
   ok("제외한 BrowserOS 과거 글이 이름·역할과 함께 보인다", chatText.includes("BrowserOS") && chatText.includes("브라우저 세션 점검") && chatText.includes("브라우저"), chatText.slice(0, 300));
   ok("받는 비서 목록에 키링이 없다", !(doc.querySelector("#recipients")?.textContent || "").includes("키링"));
@@ -132,6 +135,10 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   ok("초대 칩에 키링 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("키링"), doc.querySelector("#invitePresets")?.textContent || "");
   ok("초대 칩에 뮤즈 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("뮤즈"), doc.querySelector("#invitePresets")?.textContent || "");
   ok("초대 칩에 챗지피티 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("챗지피티"), doc.querySelector("#invitePresets")?.textContent || "");
+  const inviteRoomOptions = Array.from(doc.querySelectorAll("#inviteRoom option")).map((o) => o.getAttribute("value"));
+  ok("초대 키 방 선택지에 지휘실이 없다", !inviteRoomOptions.includes("command"), JSON.stringify(inviteRoomOptions));
+  ok("초대 키 방 선택지가 두 방 + 모두", JSON.stringify(inviteRoomOptions) === JSON.stringify(["boardroom", "lounge", "all"]), JSON.stringify(inviteRoomOptions));
+  ok("초대 키 방 선택지에 '두 방 모두'", (doc.querySelector("#inviteRoom")?.textContent || "").includes("두 방 모두"), doc.querySelector("#inviteRoom")?.textContent || "");
 
   // 새 AI(제미나이) 발급 — id 를 비우면 자동 생성
   const nameInput = doc.querySelector("#inviteName") as unknown as HTMLInputElement;

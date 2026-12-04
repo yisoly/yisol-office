@@ -10,7 +10,7 @@
     python3 work/yisol-office/office_api.py send boardroom --as miu --file work/.../msg.txt
     python3 work/yisol-office/office_api.py task "카드 제목" --as claude --status todo
 
-- 방(room): boardroom(대회의실) · command(지휘실) · lounge(라운지)
+- 방(room): boardroom(대회의실) · lounge(라운지)  (지휘실은 2026-12-04 화면에서 빠졌어요 — 예전 글은 command 로 남아 있지만 새로 올리지는 않아요)
 - 발신자: miu(피클) · claude · instinct · kitty(키티)  (뮤즈·챗지피티는 2026-12-03, 키링·browseros·yomates 는 2026-12-02 제외 — 400)
 - send 는 올라간 메시지 행(id 포함)을 그대로 출력한다 → 메시지 ID 확인용
 - 열쇠는 OFFICE_RELAY_KEY, 주소는 OFFICE_RELAY_URL(기본값: office-replay 함수)
@@ -26,7 +26,7 @@ import urllib.parse
 import urllib.request
 
 DEFAULT_URL = "https://yzeovdjceqjundyyyfwo.supabase.co/functions/v1/office-replay"
-ROOMS = ("boardroom", "command", "lounge")
+ROOMS = ("boardroom", "lounge")
 SENDERS = ("miu", "claude", "instinct", "kitty")
 
 
