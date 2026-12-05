@@ -594,11 +594,11 @@
   /* 오늘 준비 = 내일 이후 글 중 오늘 미리 챙길 것만 (오늘 슬롯과 중복 금지) */
   var PREP = [
     { id: "leggings1206", title: "12/6 08:00 레그워머 코디",
-      date: "2026-12-06", st: "draft",
+      date: "2026-12-06", t: "08:00", st: "draft",
       stg: 4, hint: "클로드 검수 통과 · 내일 08:00 발행만 남음",
       next: "관련글 3건 · 사진 16장 완료" },
     { id: "cardpoint1206", title: "12/6 20:00 카드포인트 조회·현금화 5단계",
-      date: "2026-12-06", st: "draft",
+      date: "2026-12-06", t: "20:00", st: "draft",
       stg: 4, hint: "클로드 검수 통과 · 내일 20:00 발행만 남음",
       next: "새 제목 33자 · 관련글 3건 · 메뉴명 최신화" }
   ];
@@ -621,7 +621,7 @@
     if (at < 0 || at >= 5) return null;
     var far = typeof diff === "number" && diff > 1;
     var rest;
-    if (at === 4) rest = p.t + " 발행 대기";
+    if (at === 4) rest = (p.t ? p.t + " " : "") + "발행 대기";
     else if (at === 3) rest = "수정 대기";
     else if (at === 2) rest = "16:30 " + (p.rev ? "재검수" : "검수") + " 대기";
     else if (at === 1) rest = far ? "임시저장 예정" : "임시저장 대기";
