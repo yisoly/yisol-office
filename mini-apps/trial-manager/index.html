@@ -1312,9 +1312,49 @@
   var deliveryList = document.getElementById("deliveryList");
   var todayList = document.getElementById("todayList");
 
-  winnersList.innerHTML = WINNERS.map(winnerHTML).join("");
-  timelineList.innerHTML = TIMELINE.map(timelineHTML).join("");
-  visitList.innerHTML = VISITS.map(function (v) { return applyCardHTML(v, "visit"); }).join("");
+  function winnerUrgency(w) {
+    var allDone = w.checks && w.checks.length > 0 && w.checks.every(function (c) {
+      return isOn("trial_check_" + w.id + "_" + c.k);
+    });
+    var minDiff = 9999;
+    (w.chips || []).forEach(function (c) {
+      var d = dayDiff(c.date);
+      if (d < minDiff) minDiff = d;
+    });
+    return { done: allDone ? 1 : 0, diff: minDiff };
+  }
+
+  function sortedWinners() {
+    return WINNERS.slice().sort(function (a, b) {
+      var ua = winnerUrgency(a), ub = winnerUrgency(b);
+      if (ua.done !== ub.done) return ua.done - ub.done;
+      return ua.diff - ub.diff;
+    });
+  }
+
+  function sortedTimeline() {
+    return TIMELINE.slice().sort(function (a, b) {
+      var da = dayDiff(a.date), db = dayDiff(b.date);
+      var pa = da < 0 ? 1 : 0, pb = db < 0 ? 1 : 0;
+      if (pa !== pb) return pa - pb;
+      return da - db;
+    });
+  }
+
+  function sortedVisits() {
+    return VISITS.slice().sort(function (a, b) {
+      var da = isOn("trial_done_" + a.id) ? 1 : 0;
+      var db = isOn("trial_done_" + b.id) ? 1 : 0;
+      if (da !== db) return da - db;
+      var ta = a.announce ? dayDiff(a.announce) : 9999;
+      var tb = b.announce ? dayDiff(b.announce) : 9999;
+      return ta - tb;
+    });
+  }
+
+  winnersList.innerHTML = sortedWinners().map(winnerHTML).join("");
+  timelineList.innerHTML = sortedTimeline().map(timelineHTML).join("");
+  visitList.innerHTML = sortedVisits().map(function (v) { return applyCardHTML(v, "visit"); }).join("");
   deliveryList.innerHTML = deliveryCardHTML();
   todayList.innerHTML = TODAY.map(function (t) { return applyCardHTML(t, "today"); }).join("");
 
