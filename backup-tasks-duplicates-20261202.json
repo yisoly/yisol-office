@@ -1,0 +1,46 @@
+[
+ {
+  "id": "17963482-b6e3-4a21-95eb-f2c51b8cc1ff",
+  "title": "마스터 v3.9.19 반영 (§1-13·§1-14·§2-5-1) — 인스팅트",
+  "detail": "",
+  "status": "done",
+  "assignee": "miu",
+  "due_date": null,
+  "sort_order": 11,
+  "created_at": "2026-12-01T23:12:24.07837+00:00",
+  "updated_at": "2026-12-01T23:12:24.07837+00:00"
+ },
+ {
+  "id": "6919cec7-077b-466f-ac91-8014d2a39662",
+  "title": "마스터 v3.9.19 반영 (§1-13·§1-14·§2-5-1) — 인스팅트",
+  "detail": "",
+  "status": "done",
+  "assignee": "instinct",
+  "due_date": null,
+  "sort_order": 12,
+  "created_at": "2026-12-01T23:12:29.319655+00:00",
+  "updated_at": "2026-12-01T23:12:29.319655+00:00"
+ },
+ {
+  "id": "6ba95caa-5206-469b-9388-e5deb6e3378c",
+  "title": "마스터 v3.9.19 반영 (§1-13·§1-14·§2-5-1) — 인스팅트",
+  "detail": "",
+  "status": "todo",
+  "assignee": "miu",
+  "due_date": null,
+  "sort_order": 13,
+  "created_at": "2026-12-01T23:12:37.105483+00:00",
+  "updated_at": "2026-12-01T23:12:37.105483+00:00"
+ },
+ {
+  "id": "fb984827-b7cd-4422-9b36-25107a9db28b",
+  "title": "마스터 v3.9.19 반영 (§1-13·§1-14·§2-5-1) — 인스팅트",
+  "detail": "",
+  "status": "done",
+  "assignee": "miu",
+  "due_date": null,
+  "sort_order": 14,
+  "created_at": "2026-12-01T23:12:40.78041+00:00",
+  "updated_at": "2026-12-01T23:12:40.78041+00:00"
+ }
+]
