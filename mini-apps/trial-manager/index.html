@@ -340,6 +340,53 @@
   }
   .pbtn.primary{background:var(--accent);color:#fff}
   .pbtn.ghost{background:var(--card);border:1px solid var(--line);color:var(--fg)}
+
+  /* calendar */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .cal-title{font-size:15px;font-weight:800;letter-spacing:-.02em}
+  .cal-nav{display:flex;align-items:center;gap:6px}
+  .cal-btn{
+    appearance:none;-webkit-appearance:none;cursor:pointer;font-family:inherit;
+    background:var(--card-2);border:1px solid var(--line);color:var(--fg);
+    font-size:12px;font-weight:700;padding:5px 10px;border-radius:9px;
+  }
+  .cal-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--sub);margin-bottom:10px}
+  .cal-legend span{display:inline-flex;align-items:center;gap:4px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .cal-dow{text-align:center;font-size:11px;font-weight:700;color:var(--sub);padding:4px 0}
+  .cal-dow.sun{color:var(--accent)}
+  .cal-dow.sat{color:var(--blue)}
+  .cal-day{
+    appearance:none;-webkit-appearance:none;cursor:pointer;font-family:inherit;
+    min-width:0;min-height:60px;padding:4px 2px;border-radius:10px;
+    background:var(--card-2);border:1px solid transparent;color:var(--fg);
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;
+    overflow:hidden;
+  }
+  .cal-day.empty{background:transparent;cursor:default;pointer-events:none}
+  .cal-day.today{border-color:color-mix(in srgb, var(--accent) 45%, transparent)}
+  .cal-day.sel{background:var(--accent-soft);border-color:var(--accent)}
+  .cal-num{font-size:11.5px;font-weight:800;line-height:1.1}
+  .cal-day.sun .cal-num{color:var(--accent)}
+  .cal-day.sat .cal-num{color:var(--blue)}
+  .cal-day.today .cal-num{
+    background:var(--accent);color:#fff;width:18px;height:18px;border-radius:999px;
+    display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;
+  }
+  .cal-pills{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0}
+  .cal-pill{
+    font-size:9px;font-weight:800;line-height:1.25;padding:1px 3px;border-radius:4px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;width:100%;
+  }
+  .cal-pill.dead{background:var(--accent-soft);color:var(--accent)}
+  .cal-pill.book{background:var(--amber-soft);color:var(--amber)}
+  .cal-pill.ann{background:var(--blue-soft);color:var(--blue)}
+  .cal-pill.act{background:var(--green-soft);color:var(--green)}
+  .cal-dot{width:6px;height:6px;border-radius:999px;display:inline-block}
+  .cal-dot.dead{background:var(--accent)}
+  .cal-dot.book{background:var(--amber)}
+  .cal-dot.ann{background:var(--blue)}
+  .cal-dot.act{background:var(--green)}
 </style>
 </head>
 <body>
@@ -410,8 +457,11 @@
   </section>
 
   <section class="sec" data-section="timeline">
-    <h2>📅 발표 임박 타임라인 <small>D-Day 순</small></h2>
-    <div class="cards" id="timelineList"></div>
+    <h2>📅 일정 캘린더</h2>
+    <div class="cards" style="grid-template-columns:1fr">
+      <article class="card" id="calWrap" data-cats="timeline" data-search=""></article>
+      <div class="cards" id="timelineList"></div>
+    </div>
   </section>
 
   <section class="sec" data-section="visit">
@@ -1333,13 +1383,150 @@
     });
   }
 
+  var EXTRA_CAL_EVENTS = [
+    { date: "2026-12-07", entries: [{ src: "브랜드커넥트", name: "뉴브 필로우미스트 도착 알림 확인", kind: "확인" }] },
+    { date: "2026-12-08", entries: [
+      { src: "레뷰", name: "분당 본상떼필라테스 1회차 (20:00 바렐룸)", kind: "예약" },
+      { src: "레뷰", name: "본상떼 1회차 후 네이버 예약 리뷰 작성", kind: "마감" }
+    ] },
+    { date: "2026-12-09", entries: [{ src: "쿠팡", name: "에밀앙리 서빙볼 21.5cm 리뷰 등록 마감 (실물사진)", kind: "마감" }] },
+    { date: "2026-12-10", entries: [{ src: "레뷰", name: "분당 본상떼필라테스 2회차 (19:00 바렐룸)", kind: "예약" }] },
+    { date: "2026-12-14", entries: [{ src: "레뷰", name: "분당 본상떼필라테스 3회차 (18:00 타워룸)", kind: "예약" }] },
+    { date: "2026-12-16", entries: [{ src: "레뷰", name: "분당 본상떼필라테스 레뷰 후기 등록 마감", kind: "마감" }] },
+    { date: "2027-01-25", entries: [{ src: "기프티콘", name: "GS25 오로나민C 유효기간 만료", kind: "마감" }] }
+  ];
+
+  function allTimelineDays() {
+    var map = {};
+    TIMELINE.concat(EXTRA_CAL_EVENTS).forEach(function (day) {
+      if (!map[day.date]) map[day.date] = { date: day.date, entries: [] };
+      day.entries.forEach(function (e) { map[day.date].entries.push(e); });
+    });
+    return Object.keys(map).sort().map(function (d) { return map[d]; });
+  }
+
   function sortedTimeline() {
-    return TIMELINE.slice().sort(function (a, b) {
+    return allTimelineDays().sort(function (a, b) {
       var da = dayDiff(a.date), db = dayDiff(b.date);
       var pa = da < 0 ? 1 : 0, pb = db < 0 ? 1 : 0;
       if (pa !== pb) return pa - pb;
       return da - db;
     });
+  }
+
+  var calYear = 2026, calMonth = 11; /* 0-indexed: 11 = 12월 */
+  var selectedCalDate = todayISO();
+
+  function dotKindClass(kind) {
+    if (kind === "마감") return "dead";
+    if (kind === "예약") return "book";
+    if (kind === "발표") return "ann";
+    return "act";
+  }
+
+  function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+
+  function shortTag(e) {
+    var n = e.name || "";
+    if (n.indexOf("에밀앙리") >= 0) return "에밀앙리";
+    if (n.indexOf("뉴브") >= 0) return e.kind === "확인" ? "뉴브도착" : "뉴브마감";
+    if (n.indexOf("다브츠") >= 0) return "다브츠";
+    if (n.indexOf("네이버 예약 리뷰") >= 0) return "네이버리뷰";
+    if (n.indexOf("본상떼") >= 0 && n.indexOf("1회차") >= 0) return "필라1";
+    if (n.indexOf("본상떼") >= 0 && n.indexOf("2회차") >= 0) return "필라2";
+    if (n.indexOf("본상떼") >= 0 && n.indexOf("3회차") >= 0) return "필라3";
+    if (n.indexOf("본상떼") >= 0) return "본상떼";
+    if (n.indexOf("퍼센트로") >= 0) return "퍼센트로";
+    if (n.indexOf("현대리바트") >= 0 && e.kind === "마감") return "리바트";
+    if (n.indexOf("유니클로") >= 0 && e.kind === "마감") return "유니클로";
+    if (n.indexOf("오로나민") >= 0) return "오로나민";
+    return n.split(" ")[0].slice(0, 4);
+  }
+
+  function dayPillsHTML(ents) {
+    if (!ents.length) return "";
+    var pills = [];
+    var annCount = 0, actCount = 0;
+    ents.forEach(function (e) {
+      if (e.kind === "마감" || e.kind === "예약") {
+        pills.push('<span class="cal-pill ' + dotKindClass(e.kind) + '">' + esc(shortTag(e)) + "</span>");
+      } else if (e.kind === "발표") {
+        annCount++;
+      } else {
+        actCount++;
+      }
+    });
+    if (annCount > 0) pills.push('<span class="cal-pill ann">발표 ' + annCount + "</span>");
+    if (actCount > 0 && pills.length < 3) pills.push('<span class="cal-pill act">확인 ' + actCount + "</span>");
+    return '<div class="cal-pills">' + pills.slice(0, 3).join("") + "</div>";
+  }
+
+  function renderCalendar() {
+    var calEl = document.getElementById("calWrap");
+    if (!calEl) return;
+    var byDate = {};
+    allTimelineDays().forEach(function (d) { byDate[d.date] = d.entries; });
+
+    var first = new Date(calYear, calMonth, 1);
+    var startDow = first.getDay();
+    var lastDay = new Date(calYear, calMonth + 1, 0).getDate();
+    var tISO = todayISO();
+
+    var dows = ["일", "월", "화", "수", "목", "금", "토"].map(function (w, idx) {
+      var cls = idx === 0 ? " sun" : (idx === 6 ? " sat" : "");
+      return '<div class="cal-dow' + cls + '">' + w + "</div>";
+    }).join("");
+
+    var cells = [];
+    for (var i = 0; i < startDow; i++) cells.push('<div class="cal-day empty"></div>');
+    for (var day = 1; day <= lastDay; day++) {
+      var iso = calYear + "-" + pad2(calMonth + 1) + "-" + pad2(day);
+      var dow = new Date(calYear, calMonth, day).getDay();
+      var ents = byDate[iso] || [];
+      var cls = "cal-day" + (dow === 0 ? " sun" : (dow === 6 ? " sat" : "")) +
+        (iso === tISO ? " today" : "") + (iso === selectedCalDate ? " sel" : "");
+      cells.push(
+        '<button type="button" class="' + cls + '" data-cal-date="' + iso + '">' +
+          '<span class="cal-num">' + day + "</span>" +
+          dayPillsHTML(ents) +
+        "</button>"
+      );
+    }
+
+    calEl.innerHTML =
+      '<div class="cal-head">' +
+        '<div class="cal-title">' + calYear + "년 " + (calMonth + 1) + "월</div>" +
+        '<div class="cal-nav">' +
+          '<button type="button" class="cal-btn" id="calPrev">◀</button>' +
+          '<button type="button" class="cal-btn" id="calToday">오늘</button>' +
+          '<button type="button" class="cal-btn" id="calNext">▶</button>' +
+        "</div>" +
+      "</div>" +
+      '<div class="cal-legend">' +
+        '<span><i class="cal-dot dead"></i>마감</span>' +
+        '<span><i class="cal-dot book"></i>예약</span>' +
+        '<span><i class="cal-dot ann"></i>발표</span>' +
+        '<span><i class="cal-dot act"></i>확인</span>' +
+      "</div>" +
+      '<div class="cal-grid">' + dows + cells.join("") + "</div>";
+  }
+
+  function renderTimelineCards(queryStr) {
+    var days = allTimelineDays();
+    if (queryStr && queryStr.trim() !== "") {
+      timelineList.innerHTML = sortedTimeline().map(timelineHTML).join("");
+      return;
+    }
+    var match = days.filter(function (d) { return d.date === selectedCalDate; });
+    if (match.length) {
+      timelineList.innerHTML = match.map(timelineHTML).join("");
+    } else {
+      timelineList.innerHTML =
+        '<article class="card" data-cats="timeline" data-search="">' +
+          '<div class="tl-head"><span class="tl-date">' + esc(dateLabel(selectedCalDate)) + '</span><span class="badge cool">일정 없음</span></div>' +
+          '<div class="meta">이 날에 등록된 체험단 발표나 마감이 없어요.</div>' +
+        "</article>";
+    }
   }
 
   function sortedVisits() {
@@ -1354,7 +1541,32 @@
   }
 
   winnersList.innerHTML = sortedWinners().map(winnerHTML).join("");
-  timelineList.innerHTML = sortedTimeline().map(timelineHTML).join("");
+  renderCalendar();
+  renderTimelineCards("");
+
+  document.getElementById("calWrap").addEventListener("click", function (e) {
+    var dayBtn = e.target.closest("[data-cal-date]");
+    if (dayBtn) {
+      selectedCalDate = dayBtn.getAttribute("data-cal-date");
+      renderCalendar();
+      renderTimelineCards("");
+      return;
+    }
+    if (e.target.closest("#calPrev")) {
+      calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; }
+      renderCalendar(); return;
+    }
+    if (e.target.closest("#calNext")) {
+      calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar(); return;
+    }
+    if (e.target.closest("#calToday")) {
+      var now = new Date(todayISO() + "T00:00:00");
+      calYear = now.getFullYear(); calMonth = now.getMonth();
+      selectedCalDate = todayISO();
+      renderCalendar(); renderTimelineCards("");
+    }
+  });
   visitList.innerHTML = sortedVisits().map(function (v) { return applyCardHTML(v, "visit"); }).join("");
   deliveryList.innerHTML = deliveryCardHTML();
   todayList.innerHTML = TODAY.map(function (t) { return applyCardHTML(t, "today"); }).join("");
@@ -1454,6 +1666,7 @@
 
   function applyFilter() {
     var q = (qInput.value || "").trim().toLowerCase();
+    renderTimelineCards(q);
     var anyVisible = false;
 
     document.querySelectorAll("[data-section]").forEach(function (sec) {
