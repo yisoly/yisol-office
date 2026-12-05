@@ -335,8 +335,8 @@
       </button>
       <button class="stat" data-goto="today" type="button">
         <span class="stat-k">다음 슬롯</span>
-        <span class="stat-v" id="stWait">1<small>건</small></span>
-        <span class="stat-s" id="stWaitSub">10:00 로제 에디트 · 09:40 점검</span>
+        <span class="stat-v" id="stWait">0<small>건</small></span>
+        <span class="stat-s" id="stWaitSub">오늘 로제 에디트 발행 완료(20:00)</span>
       </button>
       <button class="stat mid" data-goto="auto" type="button">
         <span class="stat-k">루틴 가동</span>
@@ -454,6 +454,11 @@
      · 새 항목을 UPDATES 맨 앞에 넣고 id(버전)·at(날짜 시각)·lines(1~2줄)만 고쳐요.
      · 닫으면 그 id는 다시 안 보이고, 다음 버전 id가 들어오면 자동으로 다시 떠요. */
   var UPDATES = [
+    { id: "d1205-2001", at: "12/5 20:01",
+      lines: [
+        "<b>로제 에디트 스레드 발행 완료</b> (20:00:56) · <a href='https://www.threads.com/@may.unnie.zip/post/DgkH5JgkWp3'>글 열기</a> · 본문 4줄 + 답글 ①(링크+직접 제작·제휴 고지) + 답글 ②(고정비·연도 기능)",
+        "오늘 스레드 슬롯(선반 AI 15시 + 로제 에디트 20시) 모두 게시 확인 완료!"
+      ] },
     { id: "d1205-1000", at: "12/5 06:12",
       lines: [
         "<b>오늘 10:00 — 로제 에디트로 확정</b> · 솔님 06:04 선택(☀️ 오늘 10:00) · 12/4 21:10에 못 올린 글이라 <code>dec5-1000-rose-edit.json</code>으로 옮겼어요 · 09:40 사전 점검에서 본문 4요소만 다듬어 복사 세트로 드려요",
@@ -584,8 +589,8 @@
      ========================================================= */
   var TODAY = [
     {
-      id: "t1205_1000", time: "10:00", st: "확정", stCls: "due", wide: true,
-      title: "10:00 — 로제 에디트(엑셀 가계부+노션 플래너) 홍보 (기둥 B · 정보글 3단)",
+      id: "t1205_1000", time: "20:00", st: "발행 완료", stCls: "ok", wide: true,
+      title: "20:00 — 로제 에디트(엑셀 가계부+노션 플래너) 홍보 (발행 완료)",
       chips: ["기둥 B", "가계부", "답글 2개(정보+링크)"],
       bodyHead: "확정 초안 — 본문 (4줄 · 링크 0 · 해시태그 0)",
       body: "가계부 앱 깔았다 지웠다만 올해 세 번째라\n그냥 내가 쓰려고 연말정산까지 되는 만년형 엑셀 가계부랑 노션 플래너 만들어 버림\n하루 쓴 거 3줄만 적으면 저축률이랑 고정비 비중이 알아서 계산돼서 요즘은 좀 볼 맛 남\n다들 내년 가계부는 벌써 정했어, 아니면 아직도 메모장에 적는 중?",
