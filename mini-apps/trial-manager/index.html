@@ -670,6 +670,12 @@
     var d = new Date(Date.now() + 9 * 60 * 60 * 1000);
     return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   }
+  function todayISO() {
+    var d = new Date(kstTodayUTC());
+    var m = d.getUTCMonth() + 1;
+    var day = d.getUTCDate();
+    return d.getUTCFullYear() + "-" + (m < 10 ? "0" + m : "" + m) + "-" + (day < 10 ? "0" + day : "" + day);
+  }
   function isoUTC(iso) {
     var p = iso.split("-");
     return Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
