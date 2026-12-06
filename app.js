@@ -975,9 +975,41 @@
 
   /* ---------------------------------------------------------------- Supabase 연결 */
 
+  // Supabase 는 한 번에 최대 1,000행까지만 돌려준다(PostgREST 기본 상한).
+  // 메시지가 1,000건을 넘으면 오름차순 전체 조회는 '가장 오래된 1,000건'만 와서
+  // 최신 글이 화면에서 잘렸다(2026-12-05 오후 이후 증상).
+  // 그래서 최신 글부터 거꾸로 페이지를 넘겨 모으고, 시간 오름차순으로 뒤집어 쓴다.
+  const MESSAGE_PAGE_SIZE = 1000; // 요청 한 번에 받는 최대 행 수
+  const MESSAGE_HISTORY_LIMIT = 2000; // 처음 열 때 모으는 최근 메시지 상한
+
+  async function fetchRecentMessages() {
+    const byId = new Map();
+    let offset = 0;
+
+    while (offset < MESSAGE_HISTORY_LIMIT) {
+      const size = Math.min(MESSAGE_PAGE_SIZE, MESSAGE_HISTORY_LIMIT - offset);
+      const res = await client
+        .from("messages")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .range(offset, offset + size - 1);
+      if (res.error) throw res.error;
+
+      const page = res.data || [];
+      page.forEach((row) => {
+        if (row && row.id) byId.set(row.id, row);
+      });
+      // 요청한 만큼 오지 않았으면 그 이전 글은 없다.
+      if (page.length < size) break;
+      offset += size;
+    }
+
+    return sortByTime(Array.from(byId.values()), "created_at");
+  }
+
   async function loadRemoteData() {
     const results = await Promise.all([
-      client.from("messages").select("*").order("created_at", { ascending: true }),
+      fetchRecentMessages(),
       client.from("tasks").select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
       client.from("assistants").select("*").order("sort_order", { ascending: true }),
       client.from("memos").select("*").order("pinned", { ascending: false }).order("updated_at", { ascending: false })
@@ -986,7 +1018,7 @@
     const failed = results.find((r) => r.error);
     if (failed) throw failed.error;
 
-    db.messages = results[0].data || [];
+    db.messages = results[0] || [];
     db.tasks = results[1].data || [];
     db.assistants = results[2].data || [];
     db.memos = results[3].data || [];
