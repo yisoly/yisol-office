@@ -364,8 +364,8 @@
     </details>
   </section>
 
-  <section class="sec" data-section="done">
-    <h2>✅ 발행 완료 <small>12/1~12/5</small></h2>
+  <section class="sec" data-section="done" hidden>
+    <h2>✅ 발행 완료</h2>
     <div class="days" id="doneDays"></div>
   </section>
 
@@ -436,6 +436,10 @@
 
   /* ---------- 최근 업데이트 (맨 위 항목만 새로 넣어요) ---------- */
   var UPDATES = [
+    { id: "2026-12-06-1925-cardpoint", at: "12/6 19:25",
+      lines: [
+        "<b>오늘 20:00 카드포인트 19:23 발행 완료</b> — 오늘 3슬롯(레그워머·뉴브 필로우미스트·카드포인트) 전부 발행!"
+      ] },
     { id: "2026-12-06-1830-sync", at: "12/6 18:30",
       lines: [
         "<b>12/8 08:00 무스탕 제목 확정</b> — 「여자 무스탕 코디, 기장별로 정리한 겨울 데일리룩」(28자) · 기장별 사진 15장+출근룩 소제목",
@@ -493,53 +497,8 @@
      stg: 지금 단계 0 원고 / 1 임시저장 / 2 검수 / 3 수정 / 4 발행 (없으면 s로 계산)
      next: 카드 한 줄 메모 · warn: 꼭 봐야 할 한 줄 */
   var DAYS = [
-    { date: "2026-12-01", slots: [
-      { t: "08:00", s: "done", title: "유니클로 웜이지팬츠 겨울 코디, 안 부해 보이는 기모 바지 입는 법",
-        at: "08:37 발행", url: "https://blog.naver.com/yisolyy/224499265238" },
-      { t: "20:00", s: "done", title: "2026 연말정산 미리보기 12월 18일 마감, 홈택스 예상 환급액 조회 방법",
-        at: "18:51 발행", url: "https://blog.naver.com/yisolyy/224500098245" }
-    ]},
-    { date: "2026-12-02", slots: [
-      { t: "08:00", s: "done", title: "톤온톤 겨울코디, 크림·핑크 파스텔 니트로 맞추는 미니멀 데일리룩",
-        at: "08:37 발행", url: "https://blog.naver.com/yisolyy/224500755681" },
-      { t: "12:00", s: "done", title: "봄날사주타로 레뷰 후기 — 성남 분당 사주 추천, 수내 사주잘보는곳",
-        at: "12:30 발행", url: "https://blog.naver.com/yisolyy/224501085704" },
-      { t: "20:00", s: "done", title: "고향사랑기부제 10만원 vs 20만원, 12월 연말정산 막차 절세",
-        at: "19:24 발행", url: "https://blog.naver.com/yisolyy/224501629372" }
-    ]},
-    { date: "2026-12-03", slots: [
-      { t: "08:00", s: "done", title: "목도리 매는 법 3가지, 빨간 니트로 맞추는 겨울 레드 코디",
-        at: "07:51 발행", url: "https://blog.naver.com/yisolyy/224502157719" },
-      { t: "20:00", s: "done", title: "세븐일레븐 헬로 키티 다이어리 2027 (만년형), 가격 9,900원·내지·재고조회",
-        at: "19:34 발행", url: "https://blog.naver.com/yisolyy/224503060508" }
-    ]},
-    { date: "2026-12-04", slots: [
-      { t: "08:00", s: "done", title: "핸드메이드코트, 캐시미어코트 롱코트 코디, 키작녀가 부해 보이지 않게 입는 법",
-        at: "08:50 발행", url: "https://blog.naver.com/yisolyy/224503557020" },
-      { t: "12:00", s: "done", title: "스탠리 퀜처 아메시스트핑크 H2.0 887ml 한달 사용후기",
-        at: "16:00 발행", url: "https://blog.naver.com/yisolyy/224504095553" }
-    ]},
-    { date: "2026-12-05", slots: [
-      { t: "08:00", s: "done", title: "유니클로 감사제에 맞춰 입을 수 있는 유니클로 후리스 코디법, 보아 자켓·하프집 모음집",
-        at: "10:17 발행", kw: "61자", url: "https://blog.naver.com/yisolyy/224504847904" },
-      { t: "12:00", s: "done", title: "두잇 자동급식기 7종 비교",
-        at: "16:59 발행", kw: "쿠파스 링크" },
-      { t: "20:00", s: "done", title: "경기 살리기 통큰 세일 15% 페이백, 성남사랑상품권 사용처·한도 정리",
-        at: "19:11 발행", kw: "B 1.918", url: "https://blog.naver.com/yisolyy/224505305686" }
-    ]},
-    { date: "2026-12-06", slots: [
-      { t: "08:00", s: "done", title: "레그워머 코디, 스커트·부츠·데님까지 겨울 데일리룩 활용법",
-        at: "10:35 발행", kw: "32자", url: "https://blog.naver.com/yisolyy/224505809536" },
-      { t: "12:00", s: "done", title: "필로우미스트 뉴브 파인콘 솔직 후기, 향에 예민해도 괜찮은 우디향",
-        kw: "브랜드커넥트", stg: 4,
-        hint: "임시저장 완료(12/5) · 오늘 12:00 발행", next: "공식몰 리뷰+톡톡 캡처는 12/7 확인 (마감 12/11)" },
-      { t: "20:00", s: "draft", title: "카드포인트 조회·현금화 5단계, 소멸 전 내 계좌로 받는 법",
-        kw: "33자", stg: 4,
-        hint: "클로드 검수 통과 · 오늘 20:00 발행", next: "사진 7 · 관련글 3건 · 메뉴명 최신화" }
-    ]},
     { date: "2026-12-07", slots: [
-      { t: "08:00", s: "draft", title: "스투시 후드티, 롱코트·패딩으로 맞추는 겨울 스트릿 코디", kw: "스투시후드티 1.31 A", stg: 4,
-        hint: "클로드 검수 완료(12/6) · 내일 08:00 발행", next: "내일 08:00 발행만 남음" },
+      { t: "08:00", s: "done", title: "스투시 후드티 꾸안꾸룩에 어울리는 롱코트·패딩 겨울 스트릿 코디 모음집", at: "08:15 발행", kw: "사진 15 · 835자 · 39자", url: "https://blog.naver.com/yisolyy/224506752838" },
       { t: "12:00", s: "draft", title: "주방 LED 간접 조명, 5분 만에 완성한 다브츠리빙 슬림 LED바 610mm 셀프 설치 후기",
         kw: "티블 체험단", stg: 4,
         hint: "임시저장 완료(12/5) · 12/7 12:00 발행", next: "발행 후 티블 URL 등록 (마감 12/18)" },
@@ -604,14 +563,14 @@
 
   /* 오늘 준비 = 내일 이후 글 중 오늘 미리 챙길 것만 (오늘 슬롯과 중복 금지) */
   var PREP = [
-    { id: "stussy1207", title: "12/7 08:00 스투시 후드티 겨울 스트릿 코디",
-      date: "2026-12-07", t: "08:00", st: "draft",
-      stg: 4, hint: "클로드 검수 완료(12/6) · 내일 08:00 발행",
-      next: "스투시후드티 1.31 A · 내일 08:00 발행만 남음" },
-    { id: "cardpoint1206", title: "12/6 20:00 카드포인트 조회·현금화 5단계",
-      date: "2026-12-06", t: "20:00", st: "draft",
-      stg: 4, hint: "클로드 검수 통과 · 오늘 20:00 발행만 남음",
-      next: "새 제목 33자 · 관련글 3건 · 메뉴명 최신화" }
+    { id: "stussy1207", title: "12/7 08:00 스투시 후드티 꾸안꾸룩에 어울리는 롱코트·패딩 겨울 스트릿 코디 모음집",
+      date: "2026-12-07", t: "08:00", st: "done",
+      stg: 4, hint: "08:15 발행 완료 · 사후 검수 통과",
+      next: "사진 15장 · 본문 835자 · 제목 39자 · 외부링크 0건" },
+    { id: "cardpoint1206", title: "12/6 20:00 카드포인트 통합조회·현금화 5단계",
+      date: "2026-12-06", t: "20:00", st: "done",
+      stg: 4, hint: "19:23 발행 완료 · 사후 검수 통과",
+      next: "사진 7장 · 외부링크 0건 · 오늘 3슬롯 완주!" }
   ];
 
   /* ---------- 지금 단계 ---------- */
@@ -662,13 +621,13 @@
   /* ---------- 수익 파이프라인 ---------- */
   var PIPE = [
     { grp: "크몽", em: "🛍️", name: "로제 에디트", items: [
-      { id: "kmong1", title: "예쁜 만년형 엑셀 가계부 (연말정산 포함)", st: "wait", stTxt: "승인 대기",
+      { id: "kmong1", title: "예쁜 만년형 엑셀 가계부 (연말정산 포함)", st: "done", stTxt: "판매 중",
         kw: "9,000원", meta: "#883960 · 10탭", q: 1, pre: false },
-      { id: "kmong2", title: "매일 3분 노션 플래너 (자기관리 9영역)", st: "wait", stTxt: "승인 대기",
+      { id: "kmong2", title: "매일 3분 노션 플래너 (자기관리 9영역)", st: "done", stTxt: "판매 중",
         kw: "9,000원", meta: "#883993 · 11섹션", q: 1, pre: false },
-      { id: "kmong3", title: "AI 자기관리 프롬프트팩 8문항", st: "wait", stTxt: "승인 대기",
+      { id: "kmong3", title: "AI 자기관리 프롬프트팩 8문항", st: "done", stTxt: "판매 중",
         kw: "+5,000원", meta: "#884004 · 묶음 22,000원", q: 1, pre: false },
-      { id: "kmong4", title: "전문가 프로필 + 포트폴리오 2건", st: "wait", stTxt: "승인 대기",
+      { id: "kmong4", title: "전문가 프로필 + 포트폴리오 2건", st: "done", stTxt: "판매 중",
         kw: "17,000원", meta: "묶음 등록 완료", q: 2, pre: false }
     ]},
     { grp: "미리캔버스", em: "🎄", name: "디자인허브 (yisoly)", items: [
@@ -852,7 +811,17 @@
       mdLabel(laterArr[0].date) + "~" + mdLabel(laterArr[laterArr.length - 1].date) + "</small>";
     planFold.removeAttribute("hidden");
   }
-  doneDays.innerHTML = pastArr.map(dayHTML).join("");
+  var undonePast = pastArr.filter(function (d) {
+    return d.slots.some(function (s) { return s.s !== "done"; });
+  });
+  var doneSec = document.querySelector('[data-section="done"]');
+  if (undonePast.length) {
+    doneDays.innerHTML = undonePast.map(dayHTML).join("");
+    doneSec.removeAttribute("hidden");
+  } else {
+    doneDays.innerHTML = "";
+    doneSec.setAttribute("hidden", "");
+  }
   pipeList.innerHTML = pipeHTML();
 
   /* ---------- 저장값 적용 (쓰지 않음) ---------- */
