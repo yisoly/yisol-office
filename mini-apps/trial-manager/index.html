@@ -486,14 +486,14 @@
         <div class="auto-row">
           <div class="auto-main">
             <span class="auto-name">카카오 선물하기</span>
-            <span class="auto-meta">매일 10:00 · 12/6 60건 전건 접수 완료 (스킵 0 · 발표 12/14·15·16)</span>
+            <span class="auto-meta">매일 10:00 · 12/7 60건 중 59건 접수 (스킵 1 · 키티 미당첨 50건 해제 · 발표 12/15~24)</span>
           </div>
           <button class="mini" type="button" data-toggle="trial_auto_kakao" aria-pressed="false">확인</button>
         </div>
         <div class="auto-row">
           <div class="auto-main">
             <span class="auto-name">무신사</span>
-            <span class="auto-meta">매일 10:35 · 12/6 신규 0건 (일요일 휴무 · OPEN 241건)</span>
+            <span class="auto-meta">매일 10:35 · 12/7 신규 0건 (총 0개)</span>
           </div>
           <button class="mini" type="button" data-toggle="trial_auto_musinsa" aria-pressed="false">확인</button>
         </div>
@@ -613,6 +613,11 @@
 
   /* ---------- 최근 업데이트 (맨 위 항목만 추가하면 돼요) ---------- */
   var UPDATES = [
+    { id: "tr12.7-2", at: "12/7 12:35",
+      lines: [
+        "<b>12/7 오전 체험단 완료</b> — 카카오 <b>59/60건</b> 접수(스킵 1 · 키티 미당첨 위시 <b>50건</b> 해제) · 지그재그 <b>17건</b>(누적 494) · 무신사 0건",
+        "<b>방문형·프로필 반영</b> — 링블 성남 <b>온비에 페이스스페셜(#287390, 발표 12/11)</b> 신청 완료 · 데일리뷰/아싸뷰/티블 세팅 완료"
+      ] },
     { id: "tr12.6-4", at: "12/6 18:30",
       lines: [
         "<b>신규 체험단 사이트 확장</b> — <b>포포몬(popomon.com)</b> 회원가입·프로필 60% 완료 · 기존 네이버 연동 5곳(클라우드리뷰·미블·오마이블로그·강남맛집·스타일씨) 인스팅트 루틴 인계",
@@ -1069,12 +1074,6 @@
 
   var TIMELINE = [
     {
-      date: "2026-12-06",
-      entries: [
-        { src: "공공기관", name: "대전평생·행안부 지진안전·한글박물관 발표 재확인", kind: "확인" }
-      ]
-    },
-    {
       date: "2026-12-07",
       entries: [
         { src: "공공기관", name: "산림청", kind: "발표" },
@@ -1109,6 +1108,7 @@
     {
       date: "2026-12-11",
       entries: [
+        { src: "링블", name: "온비에 페이스스페셜 1회 (#287390)", kind: "발표" },
         { src: "유튜브", name: "삼물가게 (스벅 1만원)", kind: "발표" }
       ]
     },
