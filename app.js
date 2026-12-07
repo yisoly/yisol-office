@@ -2344,7 +2344,8 @@
     if (input) {
       input.addEventListener("input", () => autoGrow(input));
       input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
           const text = input.value;
           if (!text.trim()) return;
