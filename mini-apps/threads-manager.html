@@ -1,0 +1,1248 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1014" media="(prefers-color-scheme: dark)">
+<title>스레드 관리</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --card2:#fafbfc; --fg:#14161a; --sub:#6b7280; --line:#e7e9ee;
+    --accent:#ff5d73; --accent-soft:#ffe9ec; --green:#159a5a; --green-soft:#e6f6ec;
+    --amber:#a45a09; --amber-soft:#fdf1db; --blue:#2563eb; --blue-soft:#e8efff;
+    --violet:#7c3aed; --violet-soft:#f1eafe; --pink:#db2777; --pink-soft:#fdeaf3;
+    --shadow:0 1px 2px rgba(16,24,40,.05), 0 10px 24px rgba(16,24,40,.05);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1014; --card:#181b21; --card2:#1d212a; --fg:#eef0f4; --sub:#98a1b0; --line:#272c36;
+      --accent:#ff7588; --accent-soft:#3a2028; --green:#4ade80; --green-soft:#16301f;
+      --amber:#fbbf24; --amber-soft:#33280f; --blue:#8aabff; --blue-soft:#1a2440;
+      --violet:#b795ff; --violet-soft:#241a3d; --pink:#ff92c2; --pink-soft:#3a1e2c;
+      --shadow:0 1px 2px rgba(0,0,0,.45), 0 10px 24px rgba(0,0,0,.35);
+    }
+  }
+  html{-webkit-text-size-adjust:100%}
+  html,body{margin:0;padding:0;overflow-x:hidden;max-width:100%}
+  body{
+    background:var(--bg); color:var(--fg);
+    font-family:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+    font-size:15px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom:calc(96px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px;width:100%}
+  @media (min-width:820px){ .wrap{max-width:1080px} }
+  a{color:inherit}
+
+  /* header */
+  header{padding-top:calc(14px + env(safe-area-inset-top))}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  h1{font-size:22px;line-height:1.25;margin:0;letter-spacing:-.02em}
+  .sub{margin:4px 0 0;font-size:12.5px;color:var(--sub)}
+  .sub b{color:var(--fg);font-weight:600}
+
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}
+  @media (min-width:520px){ .stats{grid-template-columns:repeat(4,1fr)} }
+  .stat{
+    appearance:none;-webkit-appearance:none;text-align:left;cursor:pointer;font-family:inherit;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:11px 12px;color:inherit;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;gap:1px;transition:transform .12s ease;
+  }
+  .stat:active{transform:scale(.98)}
+  .stat-k{font-size:11.5px;color:var(--sub);font-weight:700;letter-spacing:-.01em}
+  .stat-v{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.25;color:var(--fg)}
+  .stat-v small{font-size:12px;font-weight:700;margin-left:1px;color:var(--sub)}
+  .stat-s{font-size:11px;color:var(--sub);letter-spacing:-.01em}
+  .stat.hot .stat-v{color:var(--accent)}
+  .stat.ok .stat-v{color:var(--green)}
+  .stat.mid .stat-v{color:var(--blue)}
+
+  /* 최근 업데이트 배너 (헤더 바로 아래) */
+  .upd{
+    background:linear-gradient(180deg,var(--accent-soft),var(--card));
+    border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:14px;padding:10px 12px;margin:14px 0 0;box-shadow:var(--shadow);
+    min-width:0;overflow-wrap:anywhere;
+  }
+  .upd[hidden]{display:none}
+  .upd-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .upd-t{font-size:12px;font-weight:800;letter-spacing:-.02em;color:var(--fg)}
+  .upd-at{font-size:10.5px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+  .upd-x{margin-left:auto;appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--sub);font-size:16px;line-height:1;padding:2px 5px;cursor:pointer}
+  .upd ul{margin:6px 0 0;padding-left:15px}
+  .upd li{font-size:11.5px;line-height:1.6;color:var(--fg)}
+  .upd li b{font-weight:800}
+  .upd-more{margin-top:7px;font-size:10.5px;color:var(--sub)}
+  .upd-more summary{cursor:pointer;font-weight:700;color:var(--sub);list-style:none}
+  .upd-more summary::-webkit-details-marker{display:none}
+  .upd-more ol{margin:5px 0 0;padding-left:16px}
+  .upd-more li{font-size:10.5px;color:var(--sub);line-height:1.55}
+  .upd-more li b{color:var(--fg)}
+
+  /* 검색·탭 */
+  .search{margin-top:12px;position:relative}
+  .search input{
+    width:100%;appearance:none;-webkit-appearance:none;
+    background:var(--card);border:1px solid var(--line);border-radius:13px;
+    padding:11px 38px 11px 13px;font-size:15px;font-family:inherit;color:var(--fg);outline:none;
+  }
+  .search input::placeholder{color:var(--sub)}
+  .search input:focus{border-color:var(--accent)}
+  .search .ico{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:14px;opacity:.5;pointer-events:none}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;margin-top:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    flex:0 0 auto;appearance:none;-webkit-appearance:none;cursor:pointer;font-family:inherit;
+    background:var(--card);border:1px solid var(--line);color:var(--sub);
+    padding:6px 9px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:-.02em;
+    white-space:nowrap;transition:background .12s ease,color .12s ease,border-color .12s ease;
+  }
+  .tab .n{font-size:11.5px;font-weight:700;opacity:.75;margin-left:3px}
+  .tab[aria-selected="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+  .tab[aria-selected="true"] .n{opacity:.85}
+
+  /* sections */
+  main{padding-top:6px}
+  .sec{margin-top:20px}
+  .sec[hidden]{display:none}
+  .sec h2{
+    font-size:15px;margin:0 0 9px;letter-spacing:-.02em;font-weight:800;
+    display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;
+  }
+  .sec h2 small{font-size:11.5px;font-weight:600;color:var(--sub);letter-spacing:0}
+  .sec h2 .prog{font-size:11px;font-weight:800;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+  .sec h2 .prog.done{color:var(--green);border-color:var(--green);background:var(--green-soft)}
+
+  .cards{display:grid;gap:10px;align-items:start}
+  @media (min-width:820px){
+    .cards.two{grid-template-columns:1fr 1fr} .cards.score{grid-template-columns:1.02fr .98fr}
+    #todayList{grid-template-columns:1fr 1fr}
+    #todayList .card.wide{grid-column:1 / -1}
+  }
+  @media (min-width:1060px){
+    #todayList{grid-template-columns:1fr 1fr 1fr}
+    #todayList .card.wide{grid-column:auto}
+  }
+
+  /* card */
+  img{max-width:100%;height:auto}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:12px 14px 10px;box-shadow:var(--shadow);min-width:0;
+  }
+  .card[hidden]{display:none}
+  .card.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset, var(--shadow)}
+  .card-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-bottom:6px}
+  .cname{font-size:14.5px;font-weight:800;letter-spacing:-.03em}
+  .cname .em{margin-right:3px}
+  .cnote{font-size:11.5px;color:var(--sub);margin:0 0 4px}
+  .cnote b{color:var(--fg);font-weight:700}
+  .spacer{flex:1 1 auto}
+
+  /* item */
+  .item{padding-top:9px;padding-bottom:9px;border-top:1px solid var(--line)}
+  .item:first-of-type{border-top:0}
+  .card.item{padding:12px 14px 10px;border-top:0}
+  .item[hidden]{display:none}
+  .item-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .slot{
+    font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:7px;letter-spacing:-.01em;
+    background:var(--blue-soft);color:var(--blue);font-variant-numeric:tabular-nums;
+  }
+  .slot.t10{background:var(--pink-soft);color:var(--pink)}
+  .slot.t12{background:var(--pink-soft);color:var(--pink)}
+  .slot.t15{background:var(--violet-soft);color:var(--violet)}
+  .slot.t21{background:var(--violet-soft);color:var(--violet)}
+  .st{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:7px;letter-spacing:-.01em;white-space:nowrap}
+  .st.done{background:var(--green-soft);color:var(--green)}
+  .st.due{background:var(--accent-soft);color:var(--accent)}
+  .st.hold{background:var(--card2);color:var(--sub)}
+  .st.ok{background:var(--green-soft);color:var(--green)}
+  .st.info{background:var(--blue-soft);color:var(--blue)}
+  .kw{
+    font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:7px;white-space:nowrap;
+    background:var(--card2);color:var(--sub);letter-spacing:-.01em;
+  }
+  .title{
+    font-size:14.5px;font-weight:700;margin:6px 0 0;letter-spacing:-.02em;line-height:1.4;
+    overflow-wrap:anywhere;min-width:0;
+  }
+  .pmeta{margin:3px 0 0;font-size:12px;color:var(--sub);line-height:1.55;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .pmeta b{color:var(--fg);font-weight:700}
+  .quote{
+    margin:7px 0 0;background:var(--card2);border-left:3px solid var(--accent);border-radius:10px;
+    padding:8px 11px;font-size:13.5px;line-height:1.62;white-space:pre-line;letter-spacing:-.01em;
+  }
+  .quote.sm{font-size:12.8px}
+  .qhead{display:block;font-size:10.5px;font-weight:800;color:var(--sub);letter-spacing:-.01em;margin-bottom:3px}
+  .rows{margin:6px 0 0;display:grid;gap:3px;font-size:12px;line-height:1.5}
+  .row{display:grid;grid-template-columns:minmax(64px,26%) 1fr;gap:8px}
+  .rk{color:var(--sub);font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .rv{color:var(--fg)}
+  .chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+  .chip{font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--card2);color:var(--sub)}
+  .chip.ok{background:var(--green-soft);color:var(--green)}
+  .foot{margin-top:7px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .golink{
+    font-size:11.5px;font-weight:800;text-decoration:none;color:var(--blue);
+    background:var(--blue-soft);padding:5px 9px;border-radius:8px;letter-spacing:-.01em;
+  }
+  .memo-btn{
+    appearance:none;-webkit-appearance:none;cursor:pointer;font-family:inherit;
+    background:var(--card2);border:1px solid var(--line);color:var(--sub);
+    font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:8px;letter-spacing:-.01em;
+  }
+  .memo-btn.has{color:var(--accent);border-color:var(--accent)}
+  .tiny-check{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap;cursor:pointer}
+  .tiny-check input{
+    appearance:none;-webkit-appearance:none;margin:0;width:18px;height:18px;flex:0 0 auto;
+    border:1.6px solid var(--line);border-radius:6px;background:var(--card);position:relative;cursor:pointer;
+    transition:background .12s ease,border-color .12s ease;
+  }
+  .tiny-check input:checked{background:var(--green);border-color:var(--green)}
+  .tiny-check input:checked::after{
+    content:'';position:absolute;left:5px;top:1.5px;width:4.5px;height:8px;
+    border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg);
+  }
+  .item.is-done .title{color:var(--sub)}
+  .item.is-done{opacity:.8}
+  .warn{
+    margin-top:7px;font-size:11.5px;font-weight:700;color:var(--amber);
+    background:var(--amber-soft);border-radius:8px;padding:5px 8px;display:inline-block;line-height:1.5;
+  }
+  .take{
+    margin-top:6px;font-size:11.5px;font-weight:700;color:var(--accent);
+    background:var(--accent-soft);border-radius:8px;padding:5px 8px;display:inline-block;line-height:1.5;
+  }
+  .memo-body{margin-top:7px}
+  .memo-body[hidden]{display:none}
+  .memo-body textarea{
+    width:100%;min-height:60px;resize:vertical;font-family:inherit;font-size:13px;line-height:1.5;
+    color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:11px;
+    padding:9px 10px;outline:none;
+  }
+  .memo-body textarea:focus{border-color:var(--accent)}
+  .memo-body textarea::placeholder{color:var(--sub)}
+
+  /* score rows */
+  .srow{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+  .srow:first-of-type{border-top:0}
+  .srow[hidden]{display:none}
+  .srank{flex:0 0 auto;width:24px;font-size:12px;font-weight:800;color:var(--sub);text-align:center;padding-top:2px;font-variant-numeric:tabular-nums}
+  .srow.top .srank{color:var(--accent)}
+  .srow.low .srank{color:var(--blue)}
+  .smain{flex:1 1 auto;min-width:0}
+  .stitle{font-size:13.5px;font-weight:700;letter-spacing:-.015em;margin:0;line-height:1.45;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .smeta{font-size:11.5px;color:var(--sub);margin:3px 0 0;line-height:1.5}
+  .nums{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+  .num{font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;background:var(--card2);color:var(--sub);font-variant-numeric:tabular-nums}
+  .num.v{background:var(--accent-soft);color:var(--accent)}
+  .srow a.mini{font-size:11px;font-weight:800;text-decoration:none;color:var(--blue)}
+
+  /* rules */
+  .rule{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+  .rule:first-of-type{border-top:0}
+  .rule[hidden]{display:none}
+  .rnum{flex:0 0 auto;width:22px;height:22px;border-radius:7px;background:var(--accent-soft);color:var(--accent);
+    font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .rbody{flex:1 1 auto;min-width:0}
+  .rtitle{font-size:14px;font-weight:800;letter-spacing:-.02em;margin:0}
+  .rdesc{font-size:12px;color:var(--sub);margin:2px 0 0;line-height:1.55}
+  .bad{background:var(--card2);border-left:3px solid var(--blue);border-radius:10px;padding:8px 11px;font-size:12.8px;line-height:1.6;white-space:pre-line;margin:7px 0 0}
+  .good{background:var(--card2);border-left:3px solid var(--green);border-radius:10px;padding:8px 11px;font-size:12.8px;line-height:1.6;white-space:pre-line;margin:7px 0 0}
+  .hrow{display:flex;align-items:flex-start;gap:9px;margin-top:6px}
+  .hrow .title{margin:0;flex:1 1 auto;min-width:0}
+  .hrow .tiny-check{padding-top:3px}
+  .row.stack{grid-template-columns:1fr;gap:1px}
+  .row.stack .rk{font-size:11px}
+  .cap{font-size:10.5px;font-weight:800;color:var(--sub);letter-spacing:-.01em;margin:10px 0 0}
+  .cap:first-of-type{margin-top:2px}
+
+  .empty{display:none;text-align:center;color:var(--sub);font-size:13.5px;padding:28px 8px}
+  .empty[data-show="1"]{display:block}
+  .empty button{
+    margin-top:10px;appearance:none;-webkit-appearance:none;cursor:pointer;font-family:inherit;
+    background:var(--card);border:1px solid var(--line);color:var(--fg);font-weight:700;
+    font-size:12.5px;padding:8px 14px;border-radius:999px;
+  }
+  .note{
+    margin-top:22px;font-size:11.5px;color:var(--sub);line-height:1.65;
+    background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:11px 13px;
+  }
+  .note b{color:var(--fg);font-weight:700}
+
+  /* bottom bar */
+  .bottombar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    padding:9px 14px calc(9px + env(safe-area-inset-bottom));
+    background:var(--bg);
+    background:color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);
+    border-top:1px solid var(--line);
+  }
+  .bottombar-in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1.35fr 1fr;gap:8px}
+  @media (min-width:820px){ .bottombar-in{max-width:1080px} }
+  .pbtn{
+    display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;
+    font-size:12.5px;font-weight:800;letter-spacing:-.02em;text-decoration:none;
+    padding:12px 8px;border-radius:13px;line-height:1.25;
+  }
+  .pbtn.primary{background:var(--accent);color:#fff}
+  .pbtn.ghost{background:var(--card);border:1px solid var(--line);color:var(--fg)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap head">
+    <div>
+      <h1>🧵 스레드 관리</h1>
+      <p class="sub" id="todayLine">불러오는 중…</p>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="upd" id="updCard" hidden>
+      <div class="upd-head">
+        <span class="upd-t">✨ 최근 업데이트</span>
+        <span class="upd-at" id="updAt"></span>
+        <button class="upd-x" type="button" id="updClose" aria-label="업데이트 안내 닫기">×</button>
+      </div>
+      <ul id="updList"></ul>
+      <details class="upd-more" id="updMore" hidden>
+        <summary>이전 업데이트 보기 ▾</summary>
+        <ol id="updPast"></ol>
+      </details>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="stats" id="stats">
+      <button class="stat hot" data-goto="today" type="button">
+        <span class="stat-k">오늘 슬롯</span>
+        <span class="stat-v" id="stToday">2<small>개</small></span>
+        <span class="stat-s" id="stTodaySub">07:40 스킵 · 21:10 대체안 대기</span>
+      </button>
+      <button class="stat ok" data-goto="past" type="button">
+        <span class="stat-k">지난 기록</span>
+        <span class="stat-v" id="stDone">5<small>건</small></span>
+        <span class="stat-s" id="stDoneSub">12/5 로제 · 12/6 욕실 등 반영</span>
+      </button>
+      <button class="stat" data-goto="today" type="button">
+        <span class="stat-k">다음 슬롯</span>
+        <span class="stat-v" id="stWait">1<small>건</small></span>
+        <span class="stat-s" id="stWaitSub">오늘 21:10 (20:50 전 확정)</span>
+      </button>
+      <button class="stat mid" data-goto="auto" type="button">
+        <span class="stat-k">루틴 가동</span>
+        <span class="stat-v" id="stAuto">4<small>개</small></span>
+        <span class="stat-s" id="stAutoSub">답글 새 시간표 반영</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="search">
+      <input id="q" type="search" placeholder="본문 · 댓글 · 주제 · 루틴 검색" autocomplete="off" enterkeyhint="search">
+      <span class="ico">🔍</span>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="필터">
+      <button class="tab" type="button" data-filter="all" aria-selected="true">전체</button>
+      <button class="tab" type="button" data-filter="today" aria-selected="false">오늘 슬롯<span class="n">2</span></button>
+      <button class="tab" type="button" data-filter="past" aria-selected="false">지난 발행<span class="n">5</span></button>
+      <button class="tab" type="button" data-filter="score" aria-selected="false">성적표·벤치마킹</button>
+      <button class="tab" type="button" data-filter="auto" aria-selected="false">자동화 루틴</button>
+      <button class="tab" type="button" data-filter="rules" aria-selected="false">5문 기준</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="sec" data-section="today">
+    <h2>🔥 오늘·다가오는 슬롯 <small>12/9 (수) · @may.unnie.zip · 주중 07:40·21:10</small><span class="prog" id="todayProg">0/2</span></h2>
+    <div class="cards" id="todayList"></div>
+  </section>
+
+  <section class="sec" data-section="tomorrow">
+    <h2>📅 내일 슬롯 <small>12/8 (화) · 주중 07:40·21:10 (위 목록에 포함)</small></h2>
+    <div class="cards" id="tomorrowList"></div>
+  </section>
+
+  <section class="sec" data-section="past">
+    <h2>🗂 지난 발행 <small>12/4 커피 08:44 · 로제 21:10 미발행(오늘 10:00으로) · 12/3</small></h2>
+    <div class="cards" id="pastList"></div>
+  </section>
+
+  <section class="sec" data-section="score">
+    <h2>📊 성적표 &amp; 벤치마킹 <small>Threads API 실측 12/4 08:09 · 원글 23건</small></h2>
+    <div class="cards score">
+      <div class="card" id="scoreCard"></div>
+      <div class="card" id="benchCard"></div>
+    </div>
+    <div class="cards two" style="margin-top:10px" id="nextList"></div>
+  </section>
+
+  <section class="sec" data-section="auto">
+    <h2>🤖 자동화·루틴 <small>12/4 09:00 확인 · 예약 액션·Actions 기준</small><span class="prog" id="autoProg">0/4</span></h2>
+    <div class="cards two" id="autoList"></div>
+  </section>
+
+  <section class="sec" data-section="rules">
+    <h2>✅ 메이언니 5문 자가검수 <small>v3.9.35 · 정예 3인</small><span class="prog" id="rulesProg">0/5</span></h2>
+    <div class="cards two">
+      <div class="card" id="ruleCard"></div>
+      <div class="card" id="exampleCard" data-cats="rules"></div>
+    </div>
+  </section>
+
+  <div class="empty" id="empty">
+    찾는 항목이 없어요.
+    <br>
+    <button type="button" id="emptyReset">전체 보기</button>
+  </div>
+
+  <div class="note">
+    <b>데이터 기준 (2026-12-05 06:12)</b><br>
+    오늘 12/5(토) 슬롯: <b>10:00 로제 에디트 홍보</b> — 12/4 21:10 사용량 소진으로 못 올린 글을 솔님 06:04 결정으로 오늘 오전으로 이동(<code>dec5-1000-rose-edit.json</code>) · 본문 링크 0 · 답글 ① 정보(무링크) → 답글 ②에 링크와 「직접 제작·판매 + 제휴 고지」 1회(묶음 15,000원) · <b>21:10 하림펫푸드 사료값</b> 유지(링크 0).<br>
+    내일 12/6(일) 10:00: <b>미우 화장실 청소</b> — 오늘 10:00에서 하루 순연(인스팅트 초안 · '일요일' 문구·'검사' 장면 솔님 확인 필요) · 21:10 없음.<br>
+    규칙: <b>AGENTS.md v3.9.37</b> · <b>work/threads/structural-4-fixes-2026-12-04.md</b> · <b>rolemodel-danscene-2026-12-04.md</b> — 정보글은 3단(훅 본문 링크 0 → 자기 답글 정보 4종 → 링크 답글) · 태그 1순위는 제품·브랜드명 · 첫 줄은 정보·비교글이면 사실·날짜·가격. — 하루 2슬롯(주중 07:40·21:10 / 주말 10:00·21:10) · 2기둥(미우·집사 주 4 / 3040 살림·돈 주 3, 쿠파스 주 1 이하) · 스하리 문구 0회 → 태그 타고 들어가 타인 글에 실질 답글 10개·10분 간격·좋아요 0 · 쿠파스 본문 4요소·1번 장면 컷.<br>
+    성적표: <b>12/4 08:09 Threads API 실측</b> — 원글 23건 평균 71회 · 중앙값 49회. 앱에서 올린 글(12/2 15:03·21:01)은 API 목록에 안 잡혀 12/3 실측값을 그대로 뒀어요.<br>
+    지난 발행: 12/4 08:44 커피값(원글 18123740141091831) · 12/3 14:44 키캡 글 원글 17960145918294674(조회 5 · ♥0 · 💬2) · 12/3 12:00 글(18124556591013704)은 12/4 08:26 확인 시 프로필·API에 없음.<br>
+    루틴: 예약 액션 <b>첫 1시간 즉시 답글</b>(07:50~22:10 11회)·<b>07:20/20:50 사전 점검</b>은 새 시간표로 반영됨. <b>🧵-15시·🧵-21시 사전 점검 액션</b>은 아직 옛 시각이라 정리 필요(피클 보고).<br>
+    체크와 메모는 이 미니앱에 저장돼요. 훅·본문이 바뀌면 피클이 이 화면도 같이 고쳐요.
+  </div>
+</main>
+
+<div class="bottombar">
+  <div class="bottombar-in">
+    <a class="pbtn primary" href="prompt:스레드 관리 미니앱에서 체크한 항목 확인하고 다음 스레드 준비해 줘">체크한 것 피클에게 알리기</a>
+    <a class="pbtn ghost" href="prompt:대회의실 새 글 확인하고 스레드 관리 미니앱 최신화해 줘">화면 최신화 요청</a>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 저장 (항목별 개별 키, 로드 시 덮어쓰지 않음) ---------- */
+  function read(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function write(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) {}
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (m) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+    });
+  }
+  var WD = ["일", "월", "화", "수", "목", "금", "토"];
+  function fullToday() {
+    var d = new Date(Date.now() + 9 * 60 * 60 * 1000);
+    var p = function (n) { return String(n).padStart(2, "0"); };
+    return d.getUTCFullYear() + "." + p(d.getUTCMonth() + 1) + "." + p(d.getUTCDate()) +
+      " (" + WD[d.getUTCDay()] + ")";
+  }
+
+  /* ---------- 최근 업데이트 (업데이트할 때마다 맨 위 항목만 추가하면 돼요) ----------
+     · 새 항목을 UPDATES 맨 앞에 넣고 id(버전)·at(날짜 시각)·lines(1~2줄)만 고쳐요.
+     · 닫으면 그 id는 다시 안 보이고, 다음 버전 id가 들어오면 자동으로 다시 떠요. */
+  var UPDATES = [
+    { id: "d1207-2150", at: "12/7 21:50",
+      lines: [
+        "<b>12/7(월) 21:46 발행 완료</b> — 11월 관리비 고지서 20만 원·미우 보일러 글 솔님 직접 발행 (<code>Dgpdm6DESyt</code>)"
+      ] },
+    { id: "d1207-1235", at: "12/7 12:35",
+      lines: [
+        "<b>12/7(월) 07:40 스킵 확정 · 21:10 대체안 대기</b> — 07:40은 사진·승인 전이라 규칙대로 스킵, 21:10은 <b>이번 달 관리비·난방비 금액</b> 또는 <b>밥그릇 옆 미우 사진</b> 중 솔님 선택 후 20:50 전 확정",
+        "<b>클로드 10:44 벤치마킹 등록</b> — 12/6 15:55 욕실 하수구 글 32조회(댓글 1·리포스트 1) 반영"
+      ] },
+    { id: "d1206-1830", at: "12/6 18:30",
+      lines: [
+        "<b>기준 v3.9.43 반영</b> — 남의 글 자동 댓글은 <b>12/14 재점검</b>까지 중지 · 로제 에디트 홍보 고지 <code>(내가 만든 거고 제휴 링크라 수수료 조금 받아)</code>",
+        "<b>미우 12/8~12/13 운영안 합의</b> — 12/8(이름 vs 봉지)·12/9(밥그릇 옆)·12/10(간식 반응) 초안 정리 · 솔님 사진/실제 반응 확인 후 확정"
+      ] },
+    { id: "d1205-2001", at: "12/5 20:01",
+      lines: [
+        "<b>로제 에디트 스레드 발행 완료</b> (20:00:56) · <a href='https://www.threads.com/@may.unnie.zip/post/DgkH5JgkWp3'>글 열기</a> · 본문 4줄 + 답글 ①(링크+직접 제작·제휴 고지) + 답글 ②(고정비·연도 기능)",
+        "오늘 스레드 슬롯(선반 AI 15시 + 로제 에디트 20시) 모두 게시 확인 완료!"
+      ] },
+    { id: "d1205-1000", at: "12/5 06:12",
+      lines: [
+        "<b>오늘 10:00 — 로제 에디트로 확정</b> · 솔님 06:04 선택(☀️ 오늘 10:00) · 12/4 21:10에 못 올린 글이라 <code>dec5-1000-rose-edit.json</code>으로 옮겼어요 · 09:40 사전 점검에서 본문 4요소만 다듬어 복사 세트로 드려요",
+        "<b>미우 화장실 청소 글은 12/6(일) 10:00으로 순연</b> · 오늘 21:10은 하림펫푸드 사료값 그대로 · 오늘은 링크 글 1개(로제 에디트)만"
+      ] },
+    { id: "d1204-2110c", at: "12/4 14:45",
+      lines: [
+        "<b>21:10 로제 에디트 — 가격 15,000원 + 답글 2개로 정리</b> · 크몽 묶음이 17,000 → <b>15,000원</b>(단품 2개 18,000원보다 3,000원 싸요)으로 내려가서 초안·이 화면 같이 고쳤어요(크몽 공개 페이지에서 15,000원 확인)",
+        "<b>답글 순서</b>를 클로드 v3.9.40 검수대로 <b>답글 ① 정보(구성·가격·할인, 무링크) → 답글 ② 애드픽 링크 + 직접 제작·판매 + 제휴 고지</b>로 나눴어요 · 초안 파일 <code>dec4-2110-rose-edit.json</code>도 같은 구조"
+      ] },
+    { id: "d1204-2110b", at: "12/4 13:57",
+      lines: [
+        "<b>21:10 슬롯 교체 — 로제 에디트 홍보</b> · 솔님 13:50 결정(\"키캡 반응없으니까 그거 오늘 저녁에 올려도 될듯\") · 본문 4줄 + 답글 ①·②(구성·가격 · <code>bitl.bz/YD1Heo</code> · 직접 제작·판매 + 제휴 고지) · 태그 <b>가계부</b>",
+        "<b>하림펫푸드 사료값 글은 12/5 21:10으로 순연</b> — 초안·숫자 그대로 보존(<code>dec5-2110-harim-feed.json</code>, status queued_for_tomorrow) · 12/5 20:50에 쿠팡 로켓 가격만 한 번 더 확인",
+        "링크 글 한도 주의: 애드픽 링크도 '링크 글 5개 중 1개'에 함께 셈(v3.9.40) — 12/3 키캡에 이은 이번 주 두 번째 링크 글"
+      ] },
+    { id: "v3.9.37", at: "12/4 09:08",
+      lines: [
+        "<b>소통 기준 v3.9.37</b> — 스하리·품앗이 대신 <b>태그(관심사·제품명) 타고 들어가 타인 글에 실질 답글</b> · <b>좋아요 0</b> · <b>하루 10개를 10분 간격</b>(같은 톤 반복 금지) · 맥 로컬 스크립트를 클로드가 이 사양으로 고쳐 12:10부터",
+        "<b>21:10 사료값 초안 숫자에 날짜를 붙였어요</b> — 11/23 조사 26,610원 / 12/4 오전 기준 로켓 31,900원 / 11/25 내 결제 30,000원. 본문의 '어제·다음 날'도 실제 날짜에 맞게 고쳤어요"
+      ] },
+    { id: "d1204-2110", at: "12/4 09:00",
+      lines: [
+        "<b>v3.9.36 반영 + 21:10 초안 세팅</b> — 플레이북 <code>v3.9.36</code>·노션 요약/마스터·이 화면 동시 반영(정보글 3단 · 태그 1순위 · 첫 줄 이원화)",
+        "<b>21:10은 초안 A(사료값)</b> — 본문 4줄 + 자기 답글 ①(정보, 하림펫푸드 1.6kg 가격 비교) · 태그 <b>하림펫푸드</b> · 링크는 이번 주 쿠파스 이미 나가서 뺐어요",
+        "사진: 미우 밥그릇 뒷모습 · 사료 봉투 실물 · 뜯는 손 (없으면 TEXT)"
+      ] },
+    { id: "d1204-0844", at: "12/4 08:44",
+      lines: [
+        "<b>07:40 슬롯 발행 완료</b> — 08:44:17 금요일 커피값 1안 · <a href='https://www.threads.com/@may.unnie.zip/post/DggVo3zmdYY'>글 열기</a> · 토픽 태그 <b>재테크</b> · TEXT 141자",
+        "솔님 확정본 그대로 게시 · 본문 일치·태그까지 API로 확인 · 별도 답글 없음 · 오늘 남은 슬롯은 21:10"
+      ] },
+    { id: "v3.9.35", at: "12/4 09:10",
+      lines: [
+        "<b>스레드 4대 개편 반영 완료</b> — 솔님 확정(12/4) · 플레이북 <code>v3.9.35</code>·노션 요약/마스터·이 화면 동시 반영",
+        "<b>하루 2슬롯</b> 주중 07:40·21:10 / 주말 10:00·21:10 (12:00·15:00 고정 폐지) · <b>2기둥</b> 미우·집사 주 4 / 3040 살림·돈 주 3(쿠파스 주 1 이하)",
+        "<b>스하리 문구 0회</b> → 남의 글 실질 답글 8~9개·좋아요 5 이하 · <b>쿠파스 본문</b> 장면1+숫자1+단점1+양자택일 질문1, 1번 사진은 실사용 장면 컷"
+      ] },
+    { id: "d1203-1447", at: "12/3 14:47",
+      lines: [
+        "<b>15:00 쿠파스 1호 발행 완료</b> — 14:44:57 솔님이 직접 발행 · <a href='https://www.threads.com/@may.unnie.zip/post/DgeaJAFEfxf'>글 열기</a> · 사진 2장 캐러셀",
+        "본문·댓글 2개 모두 솔님 작성본으로 카드 갱신 · 제품 댓글에 가격, 링크 댓글에 대가성 고지 1회"
+      ] },
+    { id: "d1203-1425", at: "12/3 14:25",
+      lines: [
+        "<b>15:00은 솔님이 직접 발행</b> — 실물 사진(IMG_9855) 붙여 15:00 정각에 앱에서 올리시면 돼요 · 피클 자동 발행 중지",
+        "대가성 고지는 링크 댓글 2에 1회만(본문 2줄 제거) · <b>쿠파스 '실사용 필수 아님' 규칙 노션 재반영 완료</b>"
+      ] },
+    { id: "d1203-1405", at: "12/3 14:05",
+      lines: [
+        "<b>15:00 쿠파스 1호 소재 교체</b> — 글로시 크림 모니터 받침대 → <b>몬스타기어 프리미엄 113키 키캡</b>(솔님 실제 구매 · 13:54 실물 사진) · th_check 91점", 
+        "초안·댓글 2개·링크 저장 완료(<code>work/threads/dec3-1500-monstar-keycap.json</code>) · IMAGE 발행은 GitHub 재연결 후 사진 URL 필요"
+      ] },
+    { id: "d1203-1356", at: "12/3 13:56",
+      lines: [
+        "<b>'글 165건' 숫자 정정</b> — 165는 원글이 아니라 원글 24건 + 리포스트 141건, 확인한 건 원글 24건 본문 + 첫 댓글 26건",
+        "모니터·모니터 받침대·글로시 0건(사진 속 제품·남의 글 댓글은 미확인) · a안으로 15:00 진행"
+      ] },
+    { id: "d1203-1353", at: "12/3 13:53",
+      lines: [
+        "<b>솔님 13:48 지시</b> — 규칙은 형식, 판단 기준은 스레드 부수입 파이프라인 효율",
+        "필수선 4개는 유지 — 대가성 문구 · 건강식품 효능 단정 금지 · 캡차·이용제한 시 중단 · 삭제·발행은 솔님 확인"
+      ] },
+    { id: "d1203-1352", at: "12/3 13:52",
+      lines: [
+        "<b>15:00 쿠파스 1호 초안 반영</b> — 글로시 크림 모니터 받침대(인스팅트 13:45 초안 · 링크 0 · 219자)",
+        "원글 24건·첫 댓글 26건 확인 결과 같은 제품 본문 언급 0건 · 15:00 그대로 진행(21:00 전 추가 발행 없음)"
+      ] },
+    { id: "d1203-1343", at: "12/3 13:43",
+      lines: [
+        "<b>12/3 12:00 스레드 발행 완료 (13:43)</b> — <a href='https://www.threads.com/@may.unnie.zip/post/DgeTEiUm1nI'>글 열기</a> · 본문 220자 압축안 + 첫 댓글 공감 질문 1개",
+        "12:00 슬롯이 밀려 13:43에 올라갔어요 · 15:00 쿠파스 1호는 그대로 진행"
+      ] },
+    { id: "bench1203", at: "12/3 12:25",
+      lines: [
+        "<b>12/3 11:06 인기글 벤치마킹 3건 반영</b> — 새 기준(3040 여성 라이프 5카테고리 · 텍스트/일상사진 · throk 랭킹 미사용). 몸매 @doridori_baking · 출근룩 @jooothing · 절약 @bluehour460 · 10:43 throk 기준 보고는 대체"
+      ] },
+    { id: "v3.9.34", at: "12/3 11:40",
+      lines: [
+        "<b>10:40 인기글 벤치마킹 → 주 3회(월·수·금)</b> — 매일 돌리지 않아 클로드 토큰을 아껴요(수익과 바로 이어지지 않는 루틴)",
+        "<b>스하리 = 맥 로컬 스크립트</b>(<code>scripts/mac-threads-sahari</code> · 12:10·15:00·19:00 · 좋아요 5 = 댓글 5) — 클로드 neo 스하리는 폐지, <b>가동·실패 감시는 피클</b>",
+        "<b>클로드 블로그 전수검수 12:00 → 16:30</b> — 스레드 초안(14:00·16:30)과 시간이 겹치지 않게 정리",
+        "<b>월요 지표</b> — 검색 유입 비율(홈판 대비) · 쿠파스 클릭/구매 · 구매 의도 글 발행 수(프로필 클릭률 제외)"
+      ] },
+    { id: "2026-12-03-full", at: "12/3 08:35",
+      lines: [
+        "<b>화면 전체를 2026-12-03 (목) 기준으로 전부 최신화</b> — 상단 카드부터 오늘 슬롯 · 성적표 · 자동화 루틴 · 5문 기준 · 하단 데이터 기준까지",
+        "<b>오늘 슬롯 3건</b> — 12:00 일상·공감 초안 · 15:00 <b>쿠파스 1호</b>(14:45 사전 점검) · 21:00 저녁 슬롯(17:15 사전 점검)",
+        "어제 <b>12/2</b> 15:00·21:00 발행 완료 2건은 <b>지난 발행</b> 탭으로 분리",
+        "<b>🧵 첫 1시간 즉시 답글</b> 신규 가동 — 12·15·21시 발행 후 <b>+10·+30·+60분</b> 9회, 미답변 댓글 없으면 <b>0토큰 종료</b>",
+        "스하리는 <b>맥 로컬 무료</b>(oneaiapikey) <b>12:10 · 15:00 · 19:00</b> — <b>좋아요 5 = 댓글 5</b> 동일 수정 완료(<b>3e64cb4</b>) · 클로드 토큰 0",
+        "<b>성장 진단 반영</b> — 원글 24건 실측 평균 <b>69회</b> · 중앙값 <b>46.5회</b>, 12/2 급락은 <b>초반 반응 부재</b>",
+        "정예 3인(<b>피클 · 클로드 · 인스팅트</b>) 기준 · 모바일 가로 넘침 방지 CSS"
+      ] },
+    { id: "t12.3", at: "12/3 08:20",
+      lines: [
+        "판을 12/3로 넘기고 슬롯·성적표·루틴을 다시 채웠어요 (지난 발행 탭 신설)",
+        "상단 ✨ 최근 업데이트 배너를 📝 블로그 관리와 같은 모양으로 이식"
+      ] }
+  ];
+
+  function renderUpdates() {
+    var cur = UPDATES[0];
+    if (!cur) return;
+    var card = document.getElementById("updCard");
+    if (!card) return;
+    document.getElementById("updAt").textContent = cur.at;
+    document.getElementById("updList").innerHTML = cur.lines.map(function (l) {
+      return "<li>" + l + "</li>";
+    }).join("");
+    var past = UPDATES.slice(1);
+    var box = document.getElementById("updMore");
+    if (past.length) {
+      document.getElementById("updPast").innerHTML = past.map(function (u) {
+        return "<li><b>" + esc(u.id) + "</b> " + esc(u.at) + " — " + esc(u.lines[0].replace(/<[^>]+>/g, "")) + "</li>";
+      }).join("");
+      box.removeAttribute("hidden");
+    }
+    if (read("threads_upd_hide") !== cur.id) card.removeAttribute("hidden");
+    document.getElementById("updClose").addEventListener("click", function () {
+      write("threads_upd_hide", cur.id);
+      card.setAttribute("hidden", "");
+    });
+  }
+
+  /* =========================================================
+     다가오는 슬롯 (12/8~12/9 · 12/8 18:30 동기화)
+     ========================================================= */
+  var TODAY = [
+    {
+      id: "t1209_0740", time: "12/9 07:40", st: "초안 완료", stCls: "ok", wide: true,
+      title: "12/9(수) 07:40 — 밥그릇 옆 압박 눈빛 (기둥 A · 턱시도)",
+      chips: ["12/9 (수)", "턱시도", "급식기 언급 0"],
+      bodyHead: "합의 초안 — 질문 없이 장면으로 마무리",
+      body: "밥때 다가오면 밥그릇 옆에 자리 잡음\n쳐다보는 눈빛이 압박임ㅋㅋ",
+      checks: ["첫 줄 장면", "12/8·10과 끝 틀 겹침 회피", "링크 0", "태그 턱시도"],
+      meta: [
+        "사진: 솔님이 보낸 밥그릇 옆 컷 사용"
+      ],
+      note: "12/6 12:53 클로드·인스팅트 최종 합의본"
+    },
+    {
+      id: "t1209_2110", time: "12/9 09:00", st: "발행 완료", stCls: "done", wide: true,
+      title: "12/9(수) 09:00 — 연말정산 핵심 4가지 (발행 완료)",
+      chips: ["12/9 (수)", "기둥 B", "본문+답글4 완료"],
+      bodyHead: "본문(숫자·날짜 0) + 답글 4개(카드·온누리·연금저축/IRP·고향사랑기부)",
+      body: "12월 되니까 연말정산 얘기 슬슬 올라오는데\n카드며 연금이며 매년 헷갈리는 거 나만 그런 거 아니지...\n\n미리 알고 챙기면 덜 억울한 핵심 4가지만\n답글로 딱 정리해 둘게 👇",
+      checks: ["키티 팩트체크 완료", "본문+답글 4개 발행 완료"],
+      meta: [
+        "발행 링크: https://www.threads.com/@may.unnie.zip/post/DgtPhizmaIa"
+      ],
+    {
+      id: "t1209_2110_revolving", time: "12/9 21:10", st: "예약 완료", stCls: "ok", wide: true,
+      title: "12/9(수) 21:10 — 카드 리볼빙 완납 실화 (21:10 자동 발행)",
+      chips: ["12/9 (수)", "기둥 B", "신용카드 · 무링크"],
+      bodyHead: "솔님 확정본 (2번 + 💸 이모지)",
+      body: "카드 명세서 뜯어보다가\n나도 모르게 리볼빙 이자만 반년 새 35만 원 나간 거 보고 💸\n오늘 바로 전액 갚아 버림;;\n\n다들 카드 앱 들어가서 리볼빙 켜져 있나 한번 봐 봐",
+      checks: ["난방비 제외 · 오늘 실화", "21:10 Threads API 자동 발행 예약"],
+      meta: [
+        "예약 액션: scheduled-actions/🧵-12-9-21시10분-리볼빙-스레드-발행"
+      ],
+      note: "2026-12-09 16:40 솔님 확정본 반영"
+    }
+  ];
+
+  /* =========================================================
+     내일 슬롯 (위 TODAY 목록에 통합 표시)
+     ========================================================= */
+  var TOMORROW = [];
+
+  /* =========================================================
+     지난 발행
+     ========================================================= */
+  var PAST = [
+    {
+      id: "t1207_2110", time: "12/7 21:10", st: "발행 완료", stCls: "done", past: true, wide: true,
+      title: "12/7(월) 21:46 — 11월 관리비 고지서 20만 원·미우 보일러",
+      chips: ["12/7 (월)", "기둥 B", "발행 완료"],
+      meta: [
+        "21:46 솔님 직접 발행 (https://www.threads.com/@may.unnie.zip/post/Dgpdm6DESyt)"
+      ]
+    },
+    {
+      id: "t1208_0740", time: "12/8 07:40", st: "스킵 확정", stCls: "hold", past: true, wide: true,
+      title: "12/8(화) 07:40 — 미우 선택적 난청 (스킵)",
+      chips: ["12/8 (화)", "기둥 A", "스킵"],
+      meta: [
+        "07:40까지 솔님 확인 없어 슬롯 규칙대로 스킵 확정"
+      ]
+    },
+    {
+      id: "t1208_2110", time: "12/8 21:10", st: "패스", stCls: "hold", past: true, wide: true,
+      title: "12/8(화) 21:10 — 관리비·난방비 후속 (패스)",
+      chips: ["12/8 (화)", "기둥 B", "소재 중복 패스"],
+      meta: [
+        "어제(12/7 21:46) 관리비 20만 원·보일러 글을 이미 발행해 소재 중복으로 오늘 슬롯 패스"
+      ]
+    },
+    {
+      id: "p1204_2110", time: "21:10", st: "발행 안 됨", stCls: "hold", past: true,
+      title: "12/4 21:10 로제 에디트 — 발행 안 됨 (12/5 10:00으로 이동)",
+      chips: ["12/4 (금)", "사용량 소진", "오늘 10:00으로"],
+      meta: [
+        "12/5 06:03 Threads API 조회: 마지막 글이 12/4 08:44 커피값 — 12/4 21:10 글은 게시되지 않았어요",
+        "원인: 12/4 저녁 피클 사용량 소진(솔님 12/5 06:03 '어제 너 사용량 초과로 못올린거')"
+      ],
+      note: "초안은 그대로 work/threads/dec5-1000-rose-edit.json으로 옮겨 오늘 10:00에 올려요. 원본 dec4-2110-rose-edit.json은 지우지 않고 보존."
+    },
+    {
+      id: "p1204_0844", time: "08:44", st: "발행 완료", stCls: "done", past: true, wide: true,
+      url: "https://www.threads.com/@may.unnie.zip/post/DggVo3zmdYY",
+      title: "12/4 08:44 발행 — 금요일 출근길 커피값 (1안)",
+      chips: ["12/4 (금)", "재테크", "TEXT 141자"],
+      bodyHead: "실제 발행본 (12/4 08:44:17 · 텍스트 · 토픽 태그 재테크)",
+      body: "금요일 아침인데 출근길 커피 한 잔이 5,500원이더라\n일주일 5잔이면 27,500원, 한 달이면 11만 원이 그냥 나가고\n나는 요즘 디카페인 집에서 타 가는데 맛은 솔직히 사 먹는 게 낫긴 해\n금요일만큼은 5,500원 쓰고 시작해, 아니면 그냥 참아?",
+      rows: [
+        ["URL", "https://www.threads.com/@may.unnie.zip/post/DggVo3zmdYY"],
+        ["검증", "Threads API 조회 완료 — 본문 일치 · topic_tag 재테크 · TEXT_POST · 별도 답글 없음"],
+        ["첫 1시간", "08:50 · 09:10 · 09:40 새 댓글에 답글(+질문 1개)"]
+      ],
+      note: "07:40 슬롯이 비어 있던 자리를 08:44에 1안(커피값·재테크)으로 채웠어요."
+    },
+    {
+      id: "p1203_1200", time: "12:00", st: "지금 안 보임", stCls: "hold", past: true,
+      title: "12/3 12:00 슬롯 — 13:43 발행 후 현재 프로필·API에서 안 보여요",
+      chips: ["12/3 (목)", "삭제 추정", "13:43 발행"],
+      meta: [
+        "12/3 13:43:15 발행(원글 18124556591013704 · DgeTEiUm1nI) · 첫 댓글 13:43:25",
+        "12/4 08:26 확인 시 프로필·API 목록에 없음 — 삭제된 것으로 보이지만 누가 지웠는지는 확인 못 했어요"
+      ],
+      note: "12:00 고정 슬롯은 v3.9.35에서 폐지 — 시간 민감 정보만 예외로 다뤄요."
+    },
+    {
+      id: "p1203_1444", time: "15:00", st: "발행 완료", stCls: "done", past: true, wide: true,
+      url: "https://www.threads.com/@may.unnie.zip/post/DgeaJAFEfxf",
+      title: "쿠파스 1호 — 몬스타기어 113키 키캡 (14:44 발행)",
+      chips: ["쿠파스", "IMAGE 2장", "조회 5"],
+      bodyHead: "실제 발행본 (14:44:57 · 사진 2장 · 54자)",
+      body: "이번달 부터 재택일수가 늘어서\n업무공간 귀욥게 재탄생 시키는중,,\n도각도각 키보드 치는 소리 힐링임▓",
+      replies: [
+        { k: "댓글 1 (14:44:56 · 제품·가격)", v: "몬스타기어 프리미엄 113키 키캡 젤리푸딩 핑크야\n12/3 확인 기준 24,460원(정가 27,800원)\n내가 샀을때보다 .. 할인중ㅠ🫠" },
+        { k: "댓글 2 (14:45:21 · 색상·링크·대가성 고지)", v: "핑크·민트·퍼플 세가지 색상✨\nhttps://link.coupang.com/a/jaPOUr34uW\n[이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.]" }
+      ],
+      rows: [
+        ["성적", "조회 5 · ♥0 · 💬2 (12/4 08:09 API) — 링크 분리는 지켰지만 본문에 장면·숫자·단점·질문이 없었어요"],
+        ["태그", "키보드추천 (폐기 태그) — v3.9.35부터 재테크·집밥·고양이자랑 중 1개"],
+        ["다음에", "같은 쿠파스라면 1번 사진을 실사용 장면 컷으로, 본문에 장면1+숫자1+단점1+양자택일 질문1"]
+      ],
+      note: "v3.9.35 쿠파스 구조의 반례 — 톤(3줄·입말)은 맞았고 정보 4개가 비어 있었어요.",
+      warn: "다음 쿠파스는 주 1회 이하 · 21:10 또는 07:40"
+    },
+    {
+      id: "p1203_2100", time: "21:00", st: "미발행", stCls: "hold", past: true,
+      title: "12/3 21:00 슬롯 — 발행 안 됨",
+      chips: ["12/3 (목)", "미발행"],
+      meta: [
+        "12/4 아침 브리핑 확인: 12/3 14:44 키캡 글 이후 21시 글은 미발행 상태"
+      ],
+      note: "이후 슬롯은 v3.9.35 시간표(주중 07:40·21:10)로 옮겨서 다시 돌아요."
+    }
+  ];
+
+  /* =========================================================
+     우리 성적표 (12/3 07:15 API 실측 · 원글 24건)
+     ========================================================= */
+  var SCORE = [
+    { id: "p1", rank: "1", cls: "top", when: "11/29 09:53", slot: "주말 아침", kind: "이미지+사건담",
+      views: 183, likes: 26, replies: 48, reposts: 26, url: "https://www.threads.com/@may.unnie.zip/post/DgTlkqjk2Gj",
+      why: "미우가 배 위로 점프 → 겪은 사건 + 웃긴 대사 + 질문. 댓글 48(조회의 26%). 단 이 글은 스하리 상호작용으로 댓글·리포가 부풀려진 표본이에요." },
+    { id: "p2", when: "11/30 11:46", slot: "12시", kind: "정보글(올영세일)",
+      views: 72, likes: 3, replies: 4, reposts: 3, url: "https://www.threads.com/@may.unnie.zip/post/DgWXXRnG8Fq",
+      why: "정보 나열은 댓글이 안 붙어요(4개)." },
+    { id: "p3", when: "12/1 15:00", slot: "15시", kind: "텍스트 질문(미룬 일)",
+      views: 52, likes: 9, replies: 33, reposts: 9, url: "https://www.threads.com/@may.unnie.zip/post/DgZSSSpm8Km",
+      why: "조회는 낮은데 댓글 33(조회의 63%) — 질문형이 댓글 전환율은 제일 높아요." },
+    { id: "p4", when: "12/1 13:02", slot: "—", kind: "이미지 2줄(미우)",
+      views: 46, likes: 5, replies: 6, reposts: 5, url: "https://www.threads.com/@may.unnie.zip/post/DgZE3gCkRWU",
+      why: "'깜짝이야🫪' 두 글자 감정도 첫 줄이면 먹혀요." },
+    { id: "p5", when: "12/1 12:14", slot: "12시", kind: "사건담(클립 실수)",
+      views: 28, likes: 3, replies: 0, reposts: 1, url: "https://www.threads.com/@may.unnie.zip/post/DgY_WgIkRCu",
+      why: "나만 겪는 실수(앱테크·클립)는 겪는 사람이 없어 댓글 0." },
+    { id: "p6", when: "11/30 16:22", slot: "15시", kind: "이미지(데스크테리어)",
+      views: 27, likes: 1, replies: 2, reposts: 0, url: "https://www.threads.com/@may.unnie.zip/post/DgW25ElG8xT",
+      why: "예쁜 자랑만으로는 반응이 안 와요." },
+    { id: "p7", when: "12/2 21:01", slot: "21시", kind: "텍스트(연말 기부)",
+      views: 14, likes: 1, replies: 4, reposts: 1, url: "https://www.threads.com/@may.unnie.zip/post/Dgcgd51m8Zp",
+      why: "댓글 4(28.6%)는 붙었지만 조회가 14회 — 늦은 시간 + 초반 댓글 부족." },
+    { id: "p8", when: "12/3 14:44", slot: "쿠파스", kind: "이미지(키캡·제품컷)",
+      views: 5, likes: 0, replies: 2, reposts: 0, url: "https://www.threads.com/@may.unnie.zip/post/DgeaJAFEfxf",
+      why: "본문에 장면·숫자·단점·질문 0 + 폐기 태그 키보드추천 + 제품 단독 컷 → 5회. v3.9.35 쿠파스 구조가 나온 직접 이유." },
+    { id: "p9", rank: "최하", cls: "low", when: "12/2 15:03", slot: "15시", kind: "이미지(미우 사진)",
+      views: 5, likes: 0, replies: 0, reposts: 0, url: "https://www.threads.com/@may.unnie.zip/post/Dgb3brBG-Tt",
+      why: "소재·문장은 멀쩡했는데 첫 1시간 반응 0 → 5회. 12/4부터 첫 1시간 답글 3회로 그 창을 채워요." }
+  ];
+
+  /* =========================================================
+     벤치마킹 (12/2 11:50~12:05 + 12/3 07:1x @yong_timjang)
+     ========================================================= */
+  var BENCH = [
+    { id: "b0a", who: "@doridori_baking", tag: "12/3 11:06 · 몸매 관리 · 팔로워 120 · 23시간 전", metrics: "조회 3.4천 · ♥82 · 💬196 (조회 대비 댓글 약 6%)",
+      hook: "카페 오픈 준비하는동안 몸무게가 7키로가 빠졌어",
+      why: "숫자가 박힌 의외의 고백 + '나만 그래??' → 경험 공유를 받는 구조. 짧은 계정도 댓글 비율이 높아요.",
+      take: "우리 변형: '연말 대청소 하다가 2키로 빠졌어. 이거 나만 그래?' — 숫자는 사실만." },
+    { id: "b0b", who: "@jooothing", tag: "12/3 11:06 · 패션·출근룩 · 팔로워 26 · 1일 전", metrics: "조회 3.6만 · ♥87 · 💬26 · 🔁6 · 저장 3",
+      hook: "35-36세 여자 직장인들아 옷 뭐입고 가방 뭐들고 신발 뭐사??",
+      why: "나이·성별·직업을 콕 집어 부르면 해당되는 사람이 자기 얘기를 하러 와요. 추천 피드로 퍼짐.",
+      take: "우리 변형: '30대 후반 언니들, 이번 겨울 출근 코트 뭐 입어?'" },
+    { id: "b0c", who: "@bluehour460", tag: "12/3 11:06 · 절약·생활루틴 · 팔로워 81 · 16시간 전", metrics: "조회 1.8만 · ♥73 · 💬32 · 🔁8 · 저장 3",
+      hook: "자취하면서 생긴 나만의 짠테크 하나씩 말해보자",
+      why: "본문 2줄, 정보 없이 '다 모아서 따라 해볼게'로 끝내 답글이 곧 콘텐츠. 문턱이 낮아 저장·리포스트도 따라와요.",
+      take: "우리 변형: '12월 관리비 줄인 방법 하나씩만 말해줘. 다 모아서 정리해볼게'" },
+    { id: "b1", who: "@rosa_eve99", tag: "팔로워 1,890 · 19시간 전", metrics: "조회 89만 · ♥1.7만 · 💬755 · 🔁181 · ↗737",
+      hook: "나도 태어나서 제일 잘 한 일이 집 산건데...",
+      why: "과거 결정 한 줄 → 남이 시킨 것과 반대로 한 디테일 → 구체 숫자 하나(2.05%) → 반전 결론. 질문·해시태그·링크 0인데 댓글 755 — 사람들이 자기 숫자를 들고 옵니다.",
+      take: "돈·결정·숫자 소재면 질문 빼고 결론만 던져도 댓글이 붙어요. 숫자는 사실이어야 해요." },
+    { id: "b2", who: "@hplv__", tag: "팔로워 2,330 · 17시간 전", metrics: "♥1.4만 · 💬829 · 🔁260 · ↗721 (조회 미확인)",
+      hook: "부엉이 처음 봄 와 생각보다 많이 크네",
+      why: "한 줄 + 사진. 질문·CTA·해시태그 0. 댓글은 다들 자기 '처음 본 것'·자기 고양이 사진을 얹어서 생깁니다.",
+      take: "15시 사진 슬롯은 이 형태가 제일 싸고 안전 — 한 줄 + 사진 1장." },
+    { id: "b3", who: "@dailychae.home", tag: "팔로워 10명 · 22시간 전 (10:4x 수집)", metrics: "조회 5.0만 · ♥818 · 💬288 · 🔁4 · ↗10",
+      hook: "오늘 문화센터에 역학 배우러 갔는데 첫 수업부터...",
+      why: "오늘 겪은 불편 → 불편했던 포인트 → '내가 예민한 건가' 질문 마무리. 팔로워 10명 계정도 댓글 288.",
+      take: "민감한 소재는 빼고 카페·약국·병원·동네 정도의 생활 불편으로 축소 적용." },
+    { id: "b4", who: "@lovemine2189", tag: "팔로워 5,965 · 5일 전 · 제외", metrics: "조회 337만 · ♥13만 · 💬4.2천 · 🔁728",
+      hook: "유연성 우주 최강 (5글자) + 몸 동작 사진",
+      why: "도달은 압도적이지만 댓글이 외국인 계정 도배이고 얼굴·몸 노출 금지 원칙과 정면 충돌 → 오늘 후보에서 제외.",
+      take: "참고만: '사진 1장 + 다섯 글자'가 알고리즘에서 어떻게 도는지." },
+    { id: "b5", who: "@yong_timjang", tag: "팔로워 1,002 · 12시간 전 (12/3 07:1x 확인)", metrics: "조회 1,200 · ♥14 · 💬4 · 🔁5 · ↗4",
+      hook: "월 200만 원 아끼고 1인 셀러로 살아남게 해준 클로드 200달러 활용법",
+      why: "첫 줄 결과 숫자 2개 → 1~5 압축 리스트(항목 8~15자) → 체감 반전 한 줄 → 비용 비교 자조 → ㅋㅋ로 힘 뺀 마무리. 해시태그 0 · 링크는 자기 첫 댓글. 조회 1,200은 팔로워의 1.2배로 우리 1등(183/117명=1.56배)과 같은 비율.",
+      take: "우리 글에는 우리가 검증한 숫자만 — 200달러·20만 원처럼 섞어 쓰지 않기." }
+  ];
+
+  /* =========================================================
+     다음 후보 (12/4~) — 아직 미확정, 오늘 대체안으로도 씀
+     ========================================================= */
+  var NEXT = [
+    { id: "n1", tag: "A · 미우 장면 (주 4회)", title: "겨울밤 이불 속으로 들어오는 미우 — 사진 1장 + 1~3줄",
+      rows: [
+        ["본문", "장면 한 줄 → 구체 동작 한 줄 → 양자택일 질문 한 줄"],
+        ["태그", "고양이자랑 1개 · 해시태그 0~1"],
+        ["사진", "미우 장면 컷 1장 (얼굴 노출 없음) · 제품 컷 금지"]
+      ],
+      note: "07:40 슬롯용 — 사진이 준비되면 이걸로 바로" },
+    { id: "n2", tag: "B · 3040 살림·돈 (주 3회)", title: "이번 달 구독료 정리했더니 3만 원 줄었어 — 숫자 + 순서 + 질문",
+      rows: [
+        ["본문", "숫자 1개(실제 줄어든 금액) → 정리 순서 1·2·3 → 양자택일 질문(고정비 파 vs 변동비 파)"],
+        ["태그", "재테크 1개"],
+        ["주의", "확인 안 된 금액은 비우고, 내가 실제로 정리한 것만"]
+      ],
+      note: "21:10 슬롯 후보 · 쿠파스는 이 기둥 안에서 주 1회 이하" },
+    { id: "n3", tag: "쿠파스 (주 1회 이하)", title: "실사용 장면 컷이 있는 제품만 — 본문 4요소 채워서 21:10",
+      rows: [
+        ["본문", "장면 1 + 숫자 1 + 단점 1 + 양자택일 질문 1 (80~150자)"],
+        ["사진", "1번째는 실사용 장면 컷 — 제품 단독·박스샷·상세페이지 캡처 금지"],
+        ["댓글", "1댓글 정보(무링크) → 2댓글 상품명·가격·링크 + 대가성 고지"]
+      ],
+      note: "장면 컷이 없으면 이번 주 쿠파스는 건너뛰어요" }
+  ];
+
+  /* =========================================================
+     자동화·루틴
+     ========================================================= */
+  var AUTO = [
+    { id: "a1", name: "첫 1시간 즉시 답글 (새 시간표 반영)", who: "피클 · Threads API", st: "가동 중", stCls: "done",
+      rows: [
+        ["시각", "주말 10:10·10:30·11:00 / 21:20·21:40·22:10 · 주중 07:50·08:00·08:20 / 21:20·21:40·22:10"],
+        ["방식", "답글마다 질문 1개를 붙여 2단 대화 유도 · 2건 이상이면 60초 간격"],
+        ["변경", "12/4 예약 액션 스케줄 수정 완료 — 12:10·12:30·13:00 / 15:10·15:30·16:00 폐지"],
+        ["종료", "미답변 댓글이 없으면 check.sh가 조용히 넘어가 토큰 0"]
+      ],
+      note: "하루 2슬롯(주중 07:40·21:10 / 주말 10:00·21:10) 기준으로 회차를 다시 맞췄어요" },
+    { id: "a2", name: "소통 — 실질 답글 8~9개 · 맥 스크립트는 현행 유지", who: "피클 + 맥 로컬", st: "전환 적용", stCls: "info",
+      rows: [
+        ["답글", "남의 글 2~3문장(경험+ 숫자 + 좁은 질문 1개) 하루 8~9개 · 좋아요 5 이하"],
+        ["대상", "48시간 내 · 댓글 3~19개 · 팔로워 1천~5만 · 품앗이·광고 문구 없는 글 (4개 이상)"],
+        ["맥 스크립트", "좋아요=댓글 5를 코드에서 강제 — 현행 유지. 답글 8~9개를 따로 돌리려면 코드 수정+솔님 확인 필요(보고함)"],
+        ["금지", "스하리·반하리·\"댓글 남겨줘\" 문구 0회 · 자동 좋아요·일괄 댓글 금지"]
+      ],
+      note: "맥이 켜져 있을 때만 도는 로컬 스크립트 · 가동·실패 감시는 피클" },
+    { id: "a3", name: "인기글 벤치마킹 (주 3회)", who: "클로드 · 월·수·금 10:40", st: "가동 중", stCls: "done",
+      rows: [
+        ["시각", "<b>월·수·금 10:40</b> — 10:50까지 대회의실에 정리(v3.9.34)"],
+        ["담당", "클로드가 스레드 안에서 우리 2기둥(미우·집사 / 살림·돈)에 맞는 터진 글 3건만 수집"],
+        ["쉬는 날", "화·목·토·일은 돌리지 않아 클로드 토큰을 아껴요"]
+      ],
+      note: "수익과 바로 이어지지 않는 루틴이라 매일 돌리지 않아요" },
+    { id: "a4", name: "GitHub Actions", who: "yisoly/yisol-playbook", st: "active", stCls: "ok",
+      rows: [
+        ["threads-daily-metrics", "매일 05:00 KST 우리 글 실측 → 대회의실"],
+        ["threads-scheduled-post", "15분마다 예약 글 발행 · 예약 대기 0건"],
+        ["check-rules-sync", "규칙 3사본 동기화 검사"]
+      ],
+      note: "AI를 안 써서 피클 토큰 0" }
+  ];
+
+  /* =========================================================
+     5문 기준 v3.9.35
+     ========================================================= */
+  var RULES = [
+    { id: "r1", n: "①", t: "대구 없음", d: "앞뒤를 맞춘 짝 구조 금지 — '치우자니 ~하고 / 그냥 두자니 ~네', '~라서 좋고 / ~라서 아쉽고'" },
+    { id: "r2", n: "②", t: "시 같은 줄바꿈 없음", d: "연결어미(~하고·~는데·~서·~면)로 끝나는 줄을 2줄 이상 쌓지 않기" },
+    { id: "r3", n: "③", t: "해시태그 0~1 + 토픽 태그 1개", d: "재테크·집밥·고양이자랑·절약 중 하나 — 키보드추천·피클·스하리 1000명 프로젝트는 폐기" },
+    { id: "r4", n: "④", t: "과장·AI 감탄 없음", d: "설레는·완벽한·필수템·요즘 핫한·다들 공감하시죠?·결론적으로·저장해 두세요" },
+    { id: "r5", n: "⑤", t: "2기둥 중 하나 + 첫 줄 장면 + 양자택일 질문", d: "미우·집사 / 3040 살림·돈 중 하나여야 하고, 쿠파스는 장면1+숫자1+단점1+질문1을 다 채웠는지" }
+  ];
+
+  var BAD = "미우가 내 자리 뺏고 앉아 있어\n의자 등받이에 턱 괴고 자는 중\n치우자니 깨울까 봐 미안하고\n그냥 두자니 일이 안 되네\n너희는 고양이 자리 뺏기면 어떡해?\n#고양이 #집사일상 #공감";
+  var GOOD = "잠깐 물 뜨고 왔는데 내 자리 다 뺏김ㅋㅋ\n앞발까지 쭉 뻗고 길게 누운 거 봐\n깨울 수도 없고 서서 일해야 되나 ㅠ\n다들 고양이 자리 뺏기면 걍 비켜줌?";
+
+  /* ---------- 렌더 ---------- */
+  function checkBox(id, checked, label) {
+    return '<label class="tiny-check"><input type="checkbox" data-key="threads_done_' + esc(id) + '"' +
+      (checked ? " checked" : "") + "><span>" + esc(label || "완료") + "</span></label>";
+  }
+  function memoBlock(id, ph) {
+    return '<div class="memo-body" data-memo-body="threads_done_' + esc(id) + '" hidden>' +
+      '<textarea data-memo="threads_memo_' + esc(id) + '" placeholder="' + esc(ph || "메모") + '"></textarea></div>';
+  }
+  function memoBtn(id) {
+    return '<button class="memo-btn" type="button" data-memo-toggle="threads_done_' + esc(id) + '">📝 메모</button>';
+  }
+  function chipsHTML(arr, okAll) {
+    if (!arr || !arr.length) return "";
+    return '<div class="chips">' + arr.map(function (c) {
+      return '<span class="chip' + (okAll ? " ok" : "") + '">' + esc(c) + "</span>";
+    }).join("") + "</div>";
+  }
+  function rowsHTML(rows) {
+    if (!rows || !rows.length) return "";
+    return '<div class="rows">' + rows.map(function (r) {
+      var stacked = String(r[0]).length > 14;
+      return '<div class="row' + (stacked ? " stack" : "") + '"><span class="rk">' + esc(r[0]) + '</span><span class="rv">' + esc(r[1]) + "</span></div>";
+    }).join("") + "</div>";
+  }
+
+  function slotHTML(it) {
+    var search = [it.time, it.st, it.title, it.body || "", it.hook || "", (it.meta || []).join(" "),
+      (it.chips || []).join(" "), (it.checks || []).join(" "),
+      (it.replies || []).map(function (r) { return r.k + " " + r.v; }).join(" "), it.note || ""].join(" ").toLowerCase();
+
+    var cats = it.cats || (it.past ? "past" : "today");
+    var h = '<article class="card' + (it.past ? "" : " today") + ' item' + (it.wide ? " wide" : "") + '" data-cats="' + cats + '" data-act="1" data-search="' + esc(search) + '">';
+    h += '<div class="item-top"><span class="slot t' + it.time.slice(0, 2) + '">' + esc(it.time) + "</span>" +
+      '<span class="st ' + it.stCls + '">' + esc(it.st) + "</span>";
+    if (it.chips) h += it.chips.map(function (c) { return '<span class="kw">' + esc(c) + "</span>"; }).join("");
+    h += "</div>";
+
+    h += '<div class="hrow"><h3 class="title">' + esc(it.title) + "</h3>" + checkBox(it.id, false, "확인") + "</div>";
+    if (it.body) {
+      h += '<div class="quote"><span class="qhead">' + esc(it.bodyHead || "본문") + "</span>" + esc(it.body) + "</div>";
+    }
+    if (it.rows) h += rowsHTML(it.rows);
+    if (it.hook) h += '<p class="pmeta">' + esc(it.hook) + "</p>";
+    if (it.replies) {
+      it.replies.forEach(function (r) {
+        h += '<div class="quote sm"><span class="qhead">' + esc(r.k) + "</span>" + esc(r.v) + "</div>";
+      });
+    }
+    if (it.checks) h += chipsHTML(it.checks, true);
+    if (it.meta) {
+      it.meta.forEach(function (m) { h += '<p class="pmeta">' + esc(m) + "</p>"; });
+    }
+    if (it.note) h += '<p class="pmeta">' + esc(it.note) + "</p>";
+    if (it.warn) h += '<div><span class="warn">⏰ ' + esc(it.warn) + "</span></div>";
+    h += '<div class="foot">';
+    if (it.url) h += '<a class="golink" href="' + esc(it.url) + '" target="_blank" rel="noopener">글 열기 ↗</a>';
+    h += memoBtn(it.id) + "</div>";
+    h += memoBlock(it.id, "이 슬롯 메모 (사진·수정할 문장·확인할 것)");
+    h += "</article>";
+    return h;
+  }
+
+  function scoreRowHTML(p) {
+    var search = [p.when, p.slot, p.kind, p.why || ""].join(" ").toLowerCase();
+    var h = '<div class="srow item' + (p.cls ? " " + p.cls : "") + '" data-cats="score" data-search="' + esc(search) + '">';
+    h += '<div class="srank">' + esc(p.rank || "") + "</div>";
+    h += '<div class="smain">';
+    h += '<p class="stitle">' + esc(p.when) + ' <span class="kw">' + esc(p.slot) + '</span> <span class="kw">' + esc(p.kind) + "</span></p>";
+    h += '<div class="nums"><span class="num v">조회 ' + p.views + '</span><span class="num">♥' + p.likes +
+      '</span><span class="num">💬' + p.replies + '</span><span class="num">🔁' + p.reposts + "</span>" +
+      (p.url ? ' <a class="mini" href="' + esc(p.url) + '" target="_blank" rel="noopener">열기 ↗</a>' : "") + "</div>";
+    if (p.why) h += '<p class="smeta">' + esc(p.why) + "</p>";
+    h += "</div></div>";
+    return h;
+  }
+
+  function benchHTML(b) {
+    var search = [b.who, b.tag, b.metrics, b.hook, b.why, b.take].join(" ").toLowerCase();
+    var h = '<div class="item" data-cats="score" data-search="' + esc(search) + '">';
+    h += '<div class="item-top"><span class="st info">' + esc(b.who) + '</span><span class="kw">' + esc(b.tag) + "</span></div>";
+    h += '<h3 class="title">' + esc(b.hook) + "</h3>";
+    h += '<p class="pmeta"><b>' + esc(b.metrics) + "</b></p>";
+    h += '<p class="pmeta">' + esc(b.why) + "</p>";
+    h += '<div><span class="take">→ ' + esc(b.take) + "</span></div>";
+    h += "</div>";
+    return h;
+  }
+
+  function nextHTML(n) {
+    var search = [n.tag, n.title, (n.rows || []).map(function (r) { return r[0] + " " + r[1]; }).join(" "), n.note].join(" ").toLowerCase();
+    var h = '<article class="card item" data-cats="score" data-act="1" data-search="' + esc(search) + '">';
+    h += '<div class="item-top"><span class="st hold">' + esc(n.tag) + "</span></div>";
+    h += '<div class="hrow"><h3 class="title">' + esc(n.title) + "</h3>" + checkBox(n.id, false, "준비") + "</div>";
+    h += rowsHTML(n.rows);
+    if (n.note) h += '<p class="pmeta">' + esc(n.note) + "</p>";
+    h += '<div class="foot">' + memoBtn(n.id) + "</div>";
+    h += memoBlock(n.id, "이 후보 메모 (바꿀 문장·사진·근거)");
+    h += "</article>";
+    return h;
+  }
+
+  function autoHTML(a) {
+    var search = [a.name, a.who, a.st, (a.rows || []).map(function (r) { return r[0] + " " + r[1]; }).join(" "), a.note].join(" ").toLowerCase();
+    var h = '<article class="card item" data-cats="auto" data-act="1" data-search="' + esc(search) + '">';
+    h += '<div class="item-top"><span class="st ' + a.stCls + '">' + esc(a.st) + '</span>' +
+      '<span class="kw">' + esc(a.who) + "</span></div>";
+    h += '<div class="hrow"><h3 class="title">' + esc(a.name) + "</h3>" + checkBox(a.id, false, "확인") + "</div>";
+    h += rowsHTML(a.rows);
+    if (a.note) h += '<p class="pmeta">' + esc(a.note) + "</p>";
+    h += '<div class="foot">' + memoBtn(a.id) + "</div>";
+    h += memoBlock(a.id, "이 루틴 메모 (바꿀 것·확인할 것)");
+    h += "</article>";
+    return h;
+  }
+
+  function ruleHTML(r) {
+    var search = [r.n, r.t, r.d].join(" ").toLowerCase();
+    var h = '<div class="rule item" data-cats="rules" data-act="1" data-search="' + esc(search) + '">';
+    h += '<div class="rnum">' + esc(r.n) + "</div>";
+    h += '<div class="rbody"><p class="rtitle">' + esc(r.t) + '</p><p class="rdesc">' + esc(r.d) + "</p></div>";
+    h += checkBox(r.id, false, "통과");
+    h += "</div>";
+    return h;
+  }
+
+  /* ---------- 그리기 ---------- */
+  var todayList = document.getElementById("todayList");
+  var kstNow = new Date(Date.now() + 9 * 3600000);
+  var todayMD = (kstNow.getUTCMonth() + 1) * 100 + kstNow.getUTCDate();
+  var activeToday = TODAY.filter(function (s) {
+    if (s.past) return false;
+    var m = (s.time || "").match(/^(\d+)\/(\d+)/);
+    if (m) {
+      var smd = parseInt(m[1], 10) * 100 + parseInt(m[2], 10);
+      if (smd < todayMD) return false;
+    }
+    return true;
+  });
+  todayList.innerHTML = activeToday.map(slotHTML).join("");
+
+  var tomorrowList = document.getElementById("tomorrowList");
+  if (tomorrowList) tomorrowList.innerHTML = TOMORROW.map(slotHTML).join("");
+
+  var pastList = document.getElementById("pastList");
+  if (pastList) pastList.innerHTML = PAST.map(slotHTML).join("");
+
+  var scoreCard = document.getElementById("scoreCard");
+  scoreCard.innerHTML = '<div class="card-head"><span class="cname"><span class="em">🥇</span>우리 글 실측</span>' +
+    '<span class="spacer"></span><span class="kw">12/4 08:09</span></div>' +
+    '<p class="cnote">원글 23건(11/22~12/3) API 실측: 평균 <b>71</b>회 · 중앙값 <b>49</b>회 · 상위 2건(525·183)이 전체 조회의 <b>43.1%</b> — 앱에서 올린 12/2 두 건은 API 목록에 안 잡혀요</p>' +
+    SCORE.map(scoreRowHTML).join("") +
+    '<div><span class="warn">조회는 콘텐츠가 아니라 발행 후 1시간 반응이 만들었어요 — 12/1 스하리를 끄자 다음 날 계정 조회가 457→50(−89%). 12/2 15:03 글은 소재·문장이 멀쩡했는데 첫 1시간 댓글 0으로 5회에서 끝났어요.</span></div>';
+
+  var benchCard = document.getElementById("benchCard");
+  benchCard.innerHTML = '<div class="card-head"><span class="cname"><span class="em">👀</span>터진 글 5건</span>' +
+    '<span class="spacer"></span><span class="kw">12/2~12/3</span></div>' +
+    '<p class="cnote">정치·시사·투병·야구 제외 · 순위 대신 개별 실측값만 사용 · 12/4부터는 <b>2기둥(미우·집사 / 살림·돈)</b>에 맞는 글만 10:40에 수집</p>' +
+    BENCH.map(benchHTML).join("");
+
+  document.getElementById("nextList").innerHTML = NEXT.map(nextHTML).join("");
+
+  var autoList = document.getElementById("autoList");
+  autoList.innerHTML = AUTO.map(autoHTML).join("");
+
+  var ruleCard = document.getElementById("ruleCard");
+  ruleCard.innerHTML = '<div class="card-head"><span class="cname"><span class="em">✅</span>발행 전 5문</span>' +
+    '<span class="spacer"></span><span class="kw">v3.9.37</span></div>' +
+    '<p class="cnote">정예 3인(피클 · 클로드 · 인스팅트) — 인스팅트가 초안 전에 직접 돌리고 피클이 발행 전 한 번 더 봐요. (k-maltu · slop-rewrite · th-check 65점 이상)</p>' +
+    '<p class="pmeta">12/4 개편: 2기둥 · 하루 2슬롯(주중 07:40·21:10 / 주말 10:00·21:10) · 답글 10개를 10분 간격(좋아요 0) · 쿠파스 본문 4요소.</p>' +
+    '<p class="pmeta">v3.9.36 추가: 정보글 3단 구조(훅 본문 링크 0 → 자기 답글 정보 4종 → 링크 답글) · 태그 1순위=제품·브랜드명 · 정보·비교글은 사실·날짜·가격 첫 줄 허용.</p>' +
+    RULES.map(ruleHTML).join("");
+
+  var exampleCard = document.getElementById("exampleCard");
+  exampleCard.innerHTML = '<div class="card-head"><span class="cname"><span class="em">🔁</span>반려 → 발행</span>' +
+    '<span class="spacer"></span><span class="kw">12/3 사례</span></div>' +
+    '<p class="cap">❌ 반려된 초안 (인스팅트 15:00 · 솔님 “AI 같다”)</p>' +
+    '<div class="bad">' + esc(BAD) + "</div>" +
+    '<p class="pmeta">4줄이 전부 연결어미로 이어지고 3·4줄이 정확한 대구 · 해시태그 3개. 웃긴 건 ‘식빵처럼 뻗어 자는 장면’인데 감정 설명이 장면을 죽였어요.</p>' +
+    '<p class="cap">✅ 실제 발행본 (15:03 · 4줄 85자)</p>' +
+    '<div class="good">' + esc(GOOD) + "</div>" +
+    '<p class="pmeta">첫 줄이 장면 → 구체 동작 → 마지막에 질문 하나. 대구 없음 · 해시태그 0 · 이모지 2개.</p>' +
+    '<p class="pmeta">다만 이 글은 <b>조회 5회</b>로 끝났어요 — 문장이 아니라 첫 1시간 반응이 없었던 게 원인이라, 12/4부터는 07:50·08:00·08:20 첫 1시간 답글로 그 창을 채우고 12:00·15:00 고정 슬롯은 없앴어요.</p>';
+
+  /* ---------- 저장값 적용 (쓰지 않음) ---------- */
+  document.querySelectorAll("input[data-key]").forEach(function (el) {
+    var v = read(el.getAttribute("data-key"));
+    if (v === "1") el.checked = true;
+    else if (v === "0") el.checked = false;
+  });
+  document.querySelectorAll("textarea[data-memo]").forEach(function (ta) {
+    var v = read(ta.getAttribute("data-memo"));
+    if (v) {
+      ta.value = v;
+      var btn = document.querySelector('[data-memo-toggle="' + ta.getAttribute("data-memo").replace(/^threads_memo_/, "threads_done_") + '"]');
+      if (btn) { btn.classList.add("has"); btn.textContent = "📝 메모 있음"; }
+    }
+  });
+
+  document.getElementById("todayLine").innerHTML =
+    "기준 <b>" + fullToday() + "</b> · <b>@may.unnie.zip</b> (메이언니 · 3040 여성 워너비 롤모델)";
+
+  /* ---------- 진행률 ---------- */
+  function groupOf(id) {
+    if (id.indexOf("t") === 0) return "todayProg";
+    if (id.indexOf("a") === 0) return "autoProg";
+    if (id.indexOf("r") === 0) return "rulesProg";
+    return null;
+  }
+  var GROUPS = { todayProg: [], autoProg: [], rulesProg: [] };
+  document.querySelectorAll("input[data-key]").forEach(function (el) {
+    var id = el.getAttribute("data-key").replace(/^threads_done_/, "");
+    var g = groupOf(id);
+    if (g) GROUPS[g].push(el);
+    var item = el.closest(".item");
+    if (item) item.classList.toggle("is-done", el.checked);
+  });
+  function refreshProg() {
+    Object.keys(GROUPS).forEach(function (g) {
+      var boxes = GROUPS[g];
+      var done = boxes.filter(function (b) { return b.checked; }).length;
+      var el = document.getElementById(g);
+      if (!el) return;
+      el.textContent = done + "/" + boxes.length;
+      el.classList.toggle("done", boxes.length > 0 && done === boxes.length);
+    });
+  }
+
+  /* ---------- 필터 · 검색 ---------- */
+  var currentFilter = "all";
+  var qInput = document.getElementById("q");
+  var emptyEl = document.getElementById("empty");
+
+  function applyFilter() {
+    var q = (qInput.value || "").trim().toLowerCase();
+    var anyVisible = false;
+
+    document.querySelectorAll("[data-section]").forEach(function (sec) {
+      var shown = 0;
+      sec.querySelectorAll(".card").forEach(function (card) {
+        var items = card.querySelectorAll(".item");
+        if (!items.length) {
+          /* 아이템이 없는 카드는 통째로 검색 대상 */
+          var text = (card.textContent || "").toLowerCase();
+          var cc = card.getAttribute("data-cats");
+          var ok = (q === "" || text.indexOf(q) >= 0) &&
+            (currentFilter === "all" || !cc || cc.split(/\s+/).indexOf(currentFilter) >= 0);
+          card.hidden = !ok;
+          if (ok) { shown++; anyVisible = true; }
+          return;
+        }
+        var inner = 0;
+        items.forEach(function (it) {
+          var cats = (it.getAttribute("data-cats") || "").split(/\s+/).filter(Boolean);
+          var text = it.getAttribute("data-search") || "";
+          var ok = (currentFilter === "all" || cats.indexOf(currentFilter) >= 0) &&
+            (q === "" || text.indexOf(q) >= 0);
+          it.hidden = !ok;
+          if (ok) inner++;
+        });
+        card.hidden = inner === 0;
+        if (inner > 0) { shown++; anyVisible = true; }
+      });
+      sec.hidden = shown === 0;
+    });
+
+    emptyEl.setAttribute("data-show", anyVisible ? "0" : "1");
+  }
+
+  document.getElementById("tabs").addEventListener("click", function (e) {
+    var btn = e.target.closest(".tab");
+    if (!btn) return;
+    currentFilter = btn.getAttribute("data-filter");
+    document.querySelectorAll(".tab").forEach(function (t) {
+      t.setAttribute("aria-selected", t === btn ? "true" : "false");
+    });
+    applyFilter();
+  });
+
+  document.querySelectorAll("[data-goto]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var f = btn.getAttribute("data-goto");
+      currentFilter = f;
+      document.querySelectorAll(".tab").forEach(function (t) {
+        t.setAttribute("aria-selected", t.getAttribute("data-filter") === f ? "true" : "false");
+      });
+      applyFilter();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+
+  qInput.addEventListener("input", applyFilter);
+  qInput.addEventListener("search", applyFilter);
+
+  document.getElementById("emptyReset").addEventListener("click", function () {
+    qInput.value = "";
+    currentFilter = "all";
+    document.querySelectorAll(".tab").forEach(function (t) {
+      t.setAttribute("aria-selected", t.getAttribute("data-filter") === "all" ? "true" : "false");
+    });
+    applyFilter();
+  });
+
+  /* ---------- 체크 저장 ---------- */
+  document.addEventListener("change", function (e) {
+    var el = e.target;
+    if (!el || !el.getAttribute) return;
+    var key = el.getAttribute("data-key");
+    if (!key) return;
+    write(key, el.checked ? "1" : "0");
+    var item = el.closest(".item");
+    if (item) item.classList.toggle("is-done", el.checked);
+    refreshProg();
+    applyFilter();
+  });
+
+  /* ---------- 메모 ---------- */
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-memo-toggle]");
+    if (!btn) return;
+    var id = btn.getAttribute("data-memo-toggle");
+    var body = document.querySelector('[data-memo-body="' + id + '"]');
+    if (!body) return;
+    var opening = body.hasAttribute("hidden");
+    if (opening) body.removeAttribute("hidden"); else body.setAttribute("hidden", "");
+    if (opening) {
+      var ta = body.querySelector("textarea");
+      if (ta) ta.focus();
+    }
+  });
+
+  var saveTimers = {};
+  function saveMemo(ta) {
+    var key = ta.getAttribute("data-memo");
+    if (!key) return;
+    write(key, ta.value);
+    var btn = document.querySelector('[data-memo-toggle="' + key.replace(/^threads_memo_/, "threads_done_") + '"]');
+    if (btn) {
+      var has = ta.value.trim().length > 0;
+      btn.classList.toggle("has", has);
+      btn.textContent = has ? "📝 메모 있음" : "📝 메모";
+    }
+  }
+  document.addEventListener("input", function (e) {
+    var ta = e.target;
+    if (!ta || ta.tagName !== "TEXTAREA" || !ta.getAttribute("data-memo")) return;
+    var key = ta.getAttribute("data-memo");
+    clearTimeout(saveTimers[key]);
+    saveTimers[key] = setTimeout(function () { saveMemo(ta); }, 350);
+  });
+  document.addEventListener("blur", function (e) {
+    var ta = e.target;
+    if (ta && ta.tagName === "TEXTAREA" && ta.getAttribute("data-memo")) saveMemo(ta);
+  }, true);
+
+  /* ---------- 시작 ---------- */
+  renderUpdates();
+  refreshProg();
+  applyFilter();
+})();
+</script>
+</body>
+</html>
