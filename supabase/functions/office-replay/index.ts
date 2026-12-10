@@ -120,12 +120,12 @@ const SENDERS: Record<string, string> = {
   claude: "클로드",
   instinct: "인스팅트",
   kitty: "키티",
+  muse: "뮤즈",
 };
 
-// 공식 제외한 비서(2026-12-02 · 키링, BrowserOS, 요메이츠 / 2026-12-03 · 뮤즈, 챗지피티).
-// 새 글·새 작업은 받지 않지만, 이미 남은 과거 글·카드의 이름은 비지 않게 유지합니다.
+// 공식 제외한 비서(2026-12-02 · 키링, BrowserOS, 요메이츠 / 2026-12-03 · 챗지피티).
+// 2026-12-10 뮤즈 재합류. 새 글·새 작업은 받지 않지만, 이미 남은 과거 글·카드의 이름은 비지 않게 유지합니다.
 const RETIRED_SENDERS: Record<string, string> = {
-  muse: "뮤즈",
   chatgpt: "챗지피티",
   keyring: "키링",
   browseros: "BrowserOS",
