@@ -326,12 +326,12 @@
       <button class="stat hot" data-goto="today" type="button">
         <span class="stat-k">오늘 슬롯</span>
         <span class="stat-v" id="stToday">2<small>개</small></span>
-        <span class="stat-s" id="stTodaySub">07:40 스킵 · 21:10 대체안 대기</span>
+        <span class="stat-s" id="stTodaySub">21:10 대기 · 07:40 스킵</span>
       </button>
       <button class="stat ok" data-goto="past" type="button">
         <span class="stat-k">지난 기록</span>
-        <span class="stat-v" id="stDone">5<small>건</small></span>
-        <span class="stat-s" id="stDoneSub">12/5 로제 · 12/6 욕실 등 반영</span>
+        <span class="stat-v" id="stDone">7<small>건</small></span>
+        <span class="stat-s" id="stDoneSub">12/10 츄르·가계부 등 반영</span>
       </button>
       <button class="stat" data-goto="today" type="button">
         <span class="stat-k">다음 슬롯</span>
@@ -354,7 +354,7 @@
     <nav class="tabs" id="tabs" aria-label="필터">
       <button class="tab" type="button" data-filter="all" aria-selected="true">전체</button>
       <button class="tab" type="button" data-filter="today" aria-selected="false">오늘 슬롯<span class="n">2</span></button>
-      <button class="tab" type="button" data-filter="past" aria-selected="false">지난 발행<span class="n">5</span></button>
+      <button class="tab" type="button" data-filter="past" aria-selected="false">지난 발행<span class="n">7</span></button>
       <button class="tab" type="button" data-filter="score" aria-selected="false">성적표·벤치마킹</button>
       <button class="tab" type="button" data-filter="auto" aria-selected="false">자동화 루틴</button>
       <button class="tab" type="button" data-filter="rules" aria-selected="false">5문 기준</button>
@@ -365,12 +365,12 @@
 <main class="wrap">
 
   <section class="sec" data-section="today">
-    <h2>🔥 오늘·다가오는 슬롯 <small>12/9 (수) · @may.unnie.zip · 주중 07:40·21:10</small><span class="prog" id="todayProg">0/2</span></h2>
+    <h2>🔥 오늘·다가오는 슬롯 <small>12/11 (금) · @may.unnie.zip · 주중 07:40·21:10</small><span class="prog" id="todayProg">0/2</span></h2>
     <div class="cards" id="todayList"></div>
   </section>
 
   <section class="sec" data-section="tomorrow">
-    <h2>📅 내일 슬롯 <small>12/8 (화) · 주중 07:40·21:10 (위 목록에 포함)</small></h2>
+    <h2>📅 내일 슬롯 <small>12/12 (토) · 주말 10:00·21:10 (위 목록에 포함)</small></h2>
     <div class="cards" id="tomorrowList"></div>
   </section>
 
@@ -454,6 +454,12 @@
      · 새 항목을 UPDATES 맨 앞에 넣고 id(버전)·at(날짜 시각)·lines(1~2줄)만 고쳐요.
      · 닫으면 그 id는 다시 안 보이고, 다음 버전 id가 들어오면 자동으로 다시 떠요. */
   var UPDATES = [
+    { id: "d1211-1230", at: "12/11 12:30",
+      lines: [
+        "<b>12/11 21:10 슬롯 — 클로드 벤치마킹 3건 중 1건 대기</b> — ① 집사 질문형(미우 한 줄) ② 가계부 결심 ③ 숫자 1개. 솔님 선택 후 20:50 점검",
+        "<b>07:40 미우 겨울 잠자리는 발행 보고가 없어요</b> — 07:23 사전 점검에서 실제 자리·사진을 여쭤봤고 회신이 없었어요(발행 여부도 미확인)",
+        "<b>API 세션 만료(code 190) 지속</b> — 예약 자동 발행·첫 1시간 답글 감시는 재로그인 전까지 멈춰 있어요"
+      ] },
     { id: "d1210-1230", at: "12/10 12:30",
       lines: [
         "<b>12/10(목) 11:22 발행 완료</b> — 츄르 앞에서 표정 관리 안 되는 미우 글 솔님 직접 발행 (<a href='https://www.threads.com/@may.unnie.zip/post/DgwEgK_kSeU'>글 열기</a>)",
@@ -609,26 +615,25 @@
      ========================================================= */
   var TODAY = [
     {
-      id: "t1210_1122_miu", time: "12/10 11:22", st: "발행 완료", stCls: "done", wide: true,
-      title: "12/10(목) 11:22 — 츄르 앞에서 표정 관리 안 되는 미우 (발행 완료)",
-      chips: ["12/10 (목)", "기둥 A", "무링크"],
-      bodyHead: "솔님 직접 발행 · 1시간 댓글 감시는 API 만료로 일시정지",
-      body: "츄르 앞에서 표정 관리 안 되는 미우🫢",
-      checks: ["11:22 솔님 직접 발행", "Threads API 세션 만료(code 190)로 자동 답글 정지"],
+      id: "t1211_2110", time: "12/11 21:10", st: "초안 대기", stCls: "ok", wide: true,
+      title: "12/11(금) 21:10 — 클로드 벤치마킹 3건 중 1건 · 솔님 선택 대기",
+      chips: ["12/11 (금)", "링크 0", "20:50 점검"],
+      bodyHead: "10:38 클로드 벤치마킹 — A 집사 질문형 · B 가계부 결심 · B 숫자 1개",
+      body: "① 집사 오늘 나한테 할 말 없어? (미우 시점 한 줄 + 실제 사진)\n② 내년 가계부 쓰기로 했는데 첫 줄부터 막힘, 너넨 첫 달 뭐부터 적었어?\n③ 11월 가계부 보다가 멈춤 — [항목] [솔님 실제 금액]",
+      checks: ["인스팅트 초안 → 20:50 사전 점검", "솔님 선택 후 발행 (캘린더에 쿠파스 릴스 올리기도 21:10)"],
       meta: [
-        "발행 링크: https://www.threads.com/@may.unnie.zip/post/DgwEgK_kSeU"
+        "솔님 실제 금액이 없으면 ③은 쓰지 않아요 · 관리비·난방비 소재는 계속 제외",
+        "Threads API 세션이 만료(code 190)라 예약 자동 발행·1시간 답글 감시는 아직 멈춰 있어요"
       ]
     },
     {
-      id: "t1210_2110", time: "12/10 21:10", st: "대기", stCls: "ok", wide: true,
-      title: "12/10(목) 21:10 — 2027 가계부 종이·앱·엑셀 뭐 쓸래? (초안 완료)",
-      chips: ["12/10 (목)", "기둥 B", "20:50 점검"],
-      bodyHead: "인스팅트 16:31 초안 완료 · 20:50 최종 점검 후 21:10 발행",
-      body: "20:50 사전 점검 시 초안 및 API 상태 확인 예정",
-      checks: ["20:50 사전 점검 예정"],
-      meta: [
-        "오늘 캘린더: 스레드 12/10 가계부 글 답글 한 줄 주기 (내 답)"
-      ]
+      id: "t1211_0740", time: "12/11 07:40", st: "발행 보고 없음", stCls: "hold", wide: true,
+      title: "12/11(금) 07:40 — 미우 겨울 잠자리 (스킵으로 정리)",
+      chips: ["12/11 (금)", "기둥 A", "태그 턱시도"],
+      bodyHead: "인스팅트 12/10 20:31 초안 · [확인필요] 실제 자리",
+      body: "겨울 되고 미우 잠자리가 바뀜\n여름엔 바닥이었는데 요즘은 [실제 자리]\n너희 집 냥이는 겨울에 어디서 자?",
+      checks: ["07:23 사전 점검에서 실제 자리·사진 확인 요청", "솔님 회신·발행 보고 없음"],
+      meta: ["발행했는지는 확인하지 못했어요 — 올렸다면 알려줘. 발행 완료로 바꿀게요"]
     }
   ];
 
@@ -641,6 +646,25 @@
      지난 발행
      ========================================================= */
   var PAST = [
+    {
+      id: "t1210_2110_past", time: "12/10 21:10", st: "결과 미확인", stCls: "hold", past: true, wide: true,
+      title: "12/10(목) 21:10 — 2027 가계부 종이·앱·엑셀 뭐 쓸래?",
+      chips: ["12/10 (목)", "기둥 B", "태그 가계부"],
+      meta: [
+        "인스팅트 16:31 초안 · 20:50 최종 점검 예정이었어요",
+        "방에 발행 보고가 없어 발행 여부는 확인하지 못했어요"
+      ]
+    },
+    {
+      id: "t1210_1122_miu", time: "12/10 11:22", st: "발행 완료", stCls: "done", past: true, wide: true,
+      title: "12/10(목) 11:22 — 츄르 앞에서 표정 관리 안 되는 미우",
+      chips: ["12/10 (목)", "기둥 A", "무링크"],
+      bodyHead: "솔님 직접 발행 · 1시간 댓글 감시는 API 만료로 일시정지",
+      body: "츄르 앞에서 표정 관리 안 되는 미우🫢",
+      meta: [
+        "발행 링크: https://www.threads.com/@may.unnie.zip/post/DgwEgK_kSeU"
+      ]
+    },
     {
       id: "t1209_2110_revolving", time: "12/9 21:10", st: "발행 완료", stCls: "done", past: true, wide: true,
       title: "12/9(수) 21:10 — 카드 리볼빙 완납 실화",
