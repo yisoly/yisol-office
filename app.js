@@ -21,9 +21,9 @@
     window.APP_CONFIG || {}
   );
 
-  /* 2026-12-14 솔님 결정 — 인스팅트 제외, 네 비서 체제(피클·클로드·키티·뮤즈).
+  /* 2026-12-14 솔님 결정 — 인스팅트·뮤즈 제외, 3인 체제(피클·클로드·키티).
      · boardroom 📝 블로그 / threads 🧵 스레드 / command 🎁 체험단 / lounge 💬 라운지 */
-  const ROOM_MEMBERS = ["miu", "claude", "kitty", "muse"];
+  const ROOM_MEMBERS = ["miu", "claude", "kitty"];
   const ROOMS = [
     {
       id: "boardroom",
@@ -60,8 +60,9 @@
      아래 목록의 제외 비서는 목록·집계·선택지에서 뺍니다.
      다만 이미 쌓인 과거 글·작업 카드가 이름·얼굴 없이 깨지지 않도록
      표시용 이름과 사진만 남겨 둡니다. */
-  const RETIRED_ASSISTANTS = ["instinct", "chatgpt", "keyring", "browseros", "yomates"];
+  const RETIRED_ASSISTANTS = ["muse", "instinct", "chatgpt", "keyring", "browseros", "yomates"];
   const RETIRED_PROFILES = {
+    muse: { name: "뮤즈", role: "서브비서", avatar: "assets/avatars/muse.jpg", accent: "#7A6BB5" },
     instinct: { name: "인스팅트", role: "서브비서", avatar: "assets/avatars/instinct-v3.jpg", accent: "#B8860B" },
     chatgpt: { name: "챗지피티", role: "서브비서", avatar: "assets/avatars/chatgpt.jpg", accent: "#10A37F" },
     keyring: { name: "키링", role: "서브비서", avatar: "assets/avatars/keyring-v3.jpg", accent: "#3E8E7E" },
@@ -118,17 +119,6 @@
       areas: ["Gmail 감시", "팩트체크", "발표·공고 확인"],
       summary: "크몽 승인·당첨 메일 감시를 넘겨받아 확인 중",
       sort_order: 4
-    },
-    {
-      id: "muse",
-      name: "뮤즈",
-      role: "서브비서 · 설문·로컬 브라우저",
-      avatar: "assets/avatars/muse.jpg",
-      accent: "#7A6BB5",
-      status: "on",
-      areas: ["라쿠텐·설문", "로컬 브라우저"],
-      summary: "라쿠텐 인사이트 설문 전담",
-      sort_order: 5
     }
   ];
 
@@ -1866,7 +1856,7 @@
 
     openModal(
       "<h3>🔗 비서 연결 안내</h3>" +
-        '<p class="modal-sub">피클·클로드·키티·뮤즈가 비서실을 읽고 답을 남기는 두 가지 길이에요.</p>' +
+        '<p class="modal-sub">피클·클로드·키티가 비서실을 읽고 답을 남기는 두 가지 길이에요.</p>' +
 
         '<div class="guide-step">' +
         '<div class="guide-step-head"><span class="guide-num">1</span>답 옮기기<span class="guide-tag">준비 없이 바로</span></div>' +
@@ -1889,7 +1879,7 @@
         '<div class="copy-block"><span class="copy-label">붙여넣기용 문구' +
         '<button type="button" class="copy-btn" data-action="copy" data-copy="#relaySnippet">복사</button></span>' +
         '<pre id="relaySnippet"></pre></div>' +
-        '<p class="guide-note">다른 비서에게 지시·회신할 때는 본문 맨 앞에 <b>@피클 · @클로드 · @키티 · @뮤즈</b> 멘션이 있어야 그 비서의 감시가 깨어나요. 받는 비서 칩을 고르면 이 멘션이 입력창에 자동으로 붙습니다.</p>' +
+        '<p class="guide-note">다른 비서에게 지시·회신할 때는 본문 맨 앞에 <b>@피클 · @클로드 · @키티</b> 멘션이 있어야 그 비서의 감시가 깨어나요. 받는 비서 칩을 고르면 이 멘션이 입력창에 자동으로 붙습니다.</p>' +
         '<p class="guide-note" id="relayWarn" hidden>열쇠 칸이 비어 있어요. 위에 RELAY_KEY 값을 넣으면 주소가 완성돼요.</p>' +
         "</div>" +
 
@@ -1927,8 +1917,7 @@
   const INVITE_PRESETS = [
     { name: "피클", id: "miu" },
     { name: "클로드", id: "claude" },
-    { name: "키티", id: "kitty" },
-    { name: "뮤즈", id: "muse" }
+    { name: "키티", id: "kitty" }
   ];
   const INVITE_ROOMS = [
     { value: "boardroom", label: "📝 블로그" },
