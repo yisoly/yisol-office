@@ -486,21 +486,21 @@
         <div class="auto-row">
           <div class="auto-main">
             <span class="auto-name">카카오 선물하기</span>
-            <span class="auto-meta">매일 10:00 · 12/14 55건 전건 접수 (우유·카제인 알러지 5건 제외 · 발표 12/22~24)</span>
+            <span class="auto-meta">매일 10:00 · 12/15 59건 접수 (#31 삼대오백 게이너 우유 알러지 제외 · 발표 12/23~29)</span>
           </div>
           <button class="mini" type="button" data-toggle="trial_auto_kakao" aria-pressed="false">확인</button>
         </div>
         <div class="auto-row">
           <div class="auto-main">
             <span class="auto-name">무신사</span>
-            <span class="auto-meta">매일 10:30 · 12/14 신규 128건 전건 완료(키즈 3 제외) · 누적 2,049건 (발표 12/22)</span>
+            <span class="auto-meta">매일 10:30 · 12/15 신규 49건 전건 완료 · 누적 2,098건 (발표 12/23)</span>
           </div>
           <button class="mini" type="button" data-toggle="trial_auto_musinsa" aria-pressed="false">확인</button>
         </div>
         <div class="auto-row">
           <div class="auto-main">
             <span class="auto-name">지그재그</span>
-            <span class="auto-meta">매일 09:30 · 12/14 14건 전건 신청 · 누적 799건</span>
+            <span class="auto-meta">매일 09:30 · 12/15 신규 53건 신청 완료 · 누적 852건</span>
           </div>
           <button class="mini" type="button" data-toggle="trial_auto_zigzag" aria-pressed="false">확인</button>
         </div>
@@ -521,7 +521,7 @@
         <div class="auto-row">
           <div class="auto-main">
             <span class="auto-name">디너의여왕</span>
-            <span class="auto-meta">신청 5 · 선정 0 (라꾸 서현 12/15 발표 대기 포함)</span>
+            <span class="auto-meta">신청 4 · 선정 0</span>
           </div>
           <button class="mini" type="button" data-toggle="trial_auto_dinner" aria-pressed="false">확인</button>
         </div>
@@ -1573,10 +1573,9 @@
 
   /* 오늘 신청 완료 내역 (오늘 날짜 항목만 표시) */
   var TODAY = [
-    { id: "td1214_kakao", date: "2026-12-14", src: "카카오", title: "카카오 선물하기 55건 전건 접수", meta: ["우유·카제인 알러지 5건 제외 · 발표 12/22~24"] },
-    { id: "td1214_musinsa", date: "2026-12-14", src: "무신사", title: "무신사 128건 전건 신청 (누적 2,049건)", meta: ["키즈 3건 제외 · 발표 12/22"] },
-    { id: "td1214_zigzag", date: "2026-12-14", src: "지그재그", title: "지그재그 14건 전건 신청 (누적 799건)", meta: ["당첨·후기 마감 0건"] },
-    { id: "td1214_mentor", date: "2026-12-14", src: "리뷰노트", title: "멘토PT 분당수내점 (#206155)", meta: ["인스팅트 대리 신청 완료"] }
+    { id: "td1215_zigzag", date: "2026-12-15", src: "지그재그", title: "지그재그 신규 53건 신청 완료 (누적 852건)", meta: ["기신청 21건 제외 · 09:30 자동 신청"] },
+    { id: "td1215_kakao", date: "2026-12-15", src: "카카오", title: "카카오 선물하기 59건 접수", meta: ["#31 삼대오백 게이너 제외 · 발표 12/23~29"] },
+    { id: "td1215_musinsa", date: "2026-12-15", src: "무신사", title: "무신사 신규 49건 전건 신청 (누적 2,098건)", meta: ["마감 12/21 · 발표 12/23"] }
   ];
 
   /* ---------- 렌더 ---------- */
@@ -1789,8 +1788,7 @@
     ] },
 
     { date: "2026-12-15", entries: [
-      { src: "유튜브", name: "매거진Q TV (젊음의 나라 사인본)", kind: "발표" },
-      { src: "디너의여왕", name: "라꾸 서현 네일/패디 발표", kind: "발표" }
+      { src: "유튜브", name: "매거진Q TV (젊음의 나라 사인본)", kind: "발표" }
     ] },
     { date: "2026-12-16", entries: [{ src: "레뷰", name: "분당 본상떼필라테스 레뷰 후기 등록 마감", kind: "마감" }] },
     { date: "2026-12-19", entries: [{ src: "리뷰노트", name: "코엑스 프랜차이즈 창업박람회 기자단 발표 (10,000P)", kind: "발표" }] },
