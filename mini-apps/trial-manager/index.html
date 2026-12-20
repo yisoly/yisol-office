@@ -190,6 +190,16 @@
   .gtags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
   .gtag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--blue-soft);color:var(--blue)}
   .glink{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:800;color:var(--blue);text-decoration:none;border-bottom:1px solid var(--blue-soft)}
+  .glinks{display:grid;gap:6px;margin-top:8px}
+  .glink-btn{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    min-height:44px;padding:8px 12px;border-radius:10px;
+    background:var(--card);border:1px solid var(--line);
+    font-size:12.5px;font-weight:800;color:var(--blue);text-decoration:none;
+    letter-spacing:-.01em;line-height:1.35;
+  }
+  .glink-btn:active{background:var(--blue-soft)}
+  .glink-btn .ar{flex:0 0 auto;font-size:12px}
   .detail-fold{margin-top:8px}
   .detail-fold summary{
     list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;
@@ -593,6 +603,13 @@
 
   /* ---------- 최근 업데이트 (맨 위 항목만 추가하면 돼요) ---------- */
   var UPDATES = [
+    { id: "tr12.20-10", at: "12/20 12:40",
+      lines: [
+        "<b>포포몬 모니카의머니레시피 — 옵션 2 링크·가이드라인 반영</b> (리뷰 마감 12/31)",
+        "선택 옵션 <b>옵션 2</b>: 사용설명서(노션) → 블로그 리뷰 작성 + 1:1 비대면 월급관리 스터디 1회(Google Meet 1시간 30분 · 7.5만 원 상당 무료) → 네이버 리뷰 작성",
+        "가이드라인에 <b>링크 4개</b> 추가: 사용설명서 노션 · PDF 다운로드(litt.ly) · 월급스터디 예약(naver.me/xS1SmARd · 예약 후 톡 회신) · 블로그 첨부 필수 2030 무료 월급관리 스터디 체험단 링크(naver.me/xG0udj5t)",
+        "체크리스트 보강: <b>1:1 월급관리 스터디 예약</b> · <b>스터디 진행 + 네이버 리뷰 작성</b> 추가 · 블로그 작성 항목에 리뷰노트 기본 가이드라인·스터디 체험단 링크 첨부 반영"
+      ] },
     { id: "tr12.20-9", at: "12/20 12:30",
       lines: [
         "<b>방문형 발표 대기 최신화 — 57건 → 최종 24건 (목록 내 취소 33건 차감)</b>",
@@ -1878,31 +1895,58 @@
       meta: [
         "제공: 모니카의머니레시피 굿노트 재무다이어리 (2만 원 상당 · 디지털 파일)",
         "포포몬 캠페인: https://popomon.com/campaignDetail?contentsIdx=364999 · 모집·선정 12/17~12/24(상시 선정)",
+        "선택 옵션: 옵션 2 (사용설명서 노션 → 블로그 리뷰 작성 + 1:1 비대면 월급관리 스터디 1회 Google Meet 1시간 30분 무료 → 네이버 리뷰 작성)",
         "리뷰 마감: 2026-12-31(목) · 게시물 공개 상태로 최소 6개월 유지"
       ],
-      period: "12/20 선정 알림 수령 → 파일 수령 후 2026-12-31(목)까지 블로그 후기 작성 & 포포몬 등록",
+      period: "12/20 선정 알림 수령 → 옵션 2: 사용설명서(노션)·PDF 다운로드 → 블로그 후기 작성 → 1:1 월급관리 스터디(Google Meet 1시간 30분) → 네이버 리뷰 작성 → 2026-12-31(목)까지 포포몬 등록",
       chips: [{ label: "당첨", date: "2026-12-20" }, { label: "마감", date: "2026-12-31" }],
       deadline: "2026-12-31",
-      callout: "본문 1,300자 이상 · 사진+동영상 10장 이상(파트당 사진 1장+) · 손글씨 작성·다꾸 · 지도 첨부 · 인스타 링크(instagram.com/monicas_money_recipe_official) · 협찬 표기 필수!",
-      visitWhen: "📦 디지털 파일(굿노트 재무다이어리) · 12/31(목) 리뷰 마감 · 발행 슬롯 미배정",
+      callout: "본문 1,300자 이상 · 사진+동영상 10장 이상(파트당 사진 1장+) · 손글씨 작성·다꾸 · 지도 첨부 · 인스타 링크(instagram.com/monicas_money_recipe_official) · 2030 무료 월급관리 스터디 체험단 링크 첨부 필수 · 협찬 표기 필수!",
+      visitWhen: "📦 디지털 파일(굿노트 재무다이어리) · 옵션 2(블로그 리뷰 + 1:1 월급관리 스터디 + 네이버 리뷰) · 12/31(목) 리뷰 마감 · 발행 슬롯 미배정",
       checks: [
-        { k: "recv", t: "굿노트 재무다이어리 파일 수령 (포포몬 캠페인 페이지·채팅 확인)" },
+        { k: "recv", t: "굿노트 재무다이어리 파일 수령 (사용설명서 노션·PDF 다운로드 링크 확인)" },
         { k: "write", t: "손글씨 작성·다꾸 사진+동영상 10장 이상 촬영 (파트당 사진 1장+)" },
-        { k: "blog", t: "블로그 후기 작성 (1,300자 이상 · 지도 · 인스타 링크 · 협찬 표기 · 6개월 공개)" },
+        { k: "blog", t: "블로그 후기 작성 (1,300자 이상 · 지도 · 인스타 링크 · 협찬 표기 · 6개월 공개 · 2030 무료 월급관리 스터디 체험단 링크 첨부)" },
+        { k: "study_book", t: "1:1 월급관리 스터디 예약 (월급스터디 예약 링크로 편한 시간대 선택 → 완료 후 담당자에게 톡 회신)" },
+        { k: "study", t: "1:1 월급관리 스터디 진행 (Google Meet 1시간 30분 · 7.5만 원 상당 무료) + 네이버 리뷰 작성" },
         { k: "submit", t: "2026-12-31(목)까지 포포몬 캠페인에 리뷰 등록" }
       ],
       guide: {
-        summary: "2만 원 상당 굿노트 재무다이어리 · 블로그 1건 · 1,300자+·사진+동영상 10장+ · 마감 12/31",
+        summary: "옵션 2 · 사용설명서 노션·PDF·스터디 예약·체험단 링크 4개 · 블로그+네이버 리뷰 · 마감 12/31",
         sections: [
           {
             title: "체험 정보",
             items: [
-              "협찬 상품: 2만 원 상당의 굿노트 재무다이어리",
+              "협찬 상품: 2만 원 상당의 굿노트 재무다이어리 (2026년 재무 다이어리 PDF)",
               "모집·선정 기간: 2026-12-17 ~ 2026-12-24 (상시 선정)",
-              "리뷰 마감: 2026-12-31(목)",
+              "리뷰 마감: 2026-12-31(목) · 게시물 공개 상태로 최소 6개월 유지",
               "캠페인 페이지: https://popomon.com/campaignDetail?contentsIdx=364999"
             ],
             link: { href: "https://popomon.com/campaignDetail?contentsIdx=364999", label: "포포몬 모니카의머니레시피 캠페인 페이지 열기" }
+          },
+          {
+            title: "선택 옵션 · 옵션 2",
+            items: [
+              "진행 순서: 사용설명서(노션) → 블로그 리뷰 작성 → 1:1 비대면 월급관리 스터디 1회(7.5만 원 상당 무료) → 네이버 리뷰 작성",
+              "월급관리 스터디: Google Meet 화상 통화 · 1시간 30분 · 금융상품 가입 권유 없음",
+              "커리큘럼: 1일차 월급관리 기초(포트폴리오의 개념과 다양한 금융상품) / 2일차 자본소득 싸이클과 기간별 포트폴리오 구성 / 3일차 나만의 포트폴리오 셋팅과 실행",
+              "스터디 예약: 월급스터디 예약 링크에서 편한 시간대로 예약 → 완료되면 담당자에게 톡 회신"
+            ]
+          },
+          {
+            title: "옵션 2 링크 모음",
+            items: [
+              "사용설명서(노션): https://app.notion.com/p/2026-PDF-3a6ec991c9c580738114ea4a1f229ef6?source=copy_link",
+              "PDF 다운로드: https://litt.ly/monicasmoneyrecipe/sale/I4fNs8D",
+              "월급스터디 예약: https://naver.me/xS1SmARd (예약 후 담당자에게 톡 회신)",
+              "블로그 첨부 필수 링크(2030 무료 월급관리 스터디 체험단): https://naver.me/xG0udj5t"
+            ],
+            links: [
+              { href: "https://app.notion.com/p/2026-PDF-3a6ec991c9c580738114ea4a1f229ef6?source=copy_link", label: "2026년 재무 다이어리(PDF) 사용설명서 (노션)" },
+              { href: "https://litt.ly/monicasmoneyrecipe/sale/I4fNs8D", label: "굿노트 재무다이어리 PDF 다운로드" },
+              { href: "https://naver.me/xS1SmARd", label: "월급스터디 예약 링크 (예약 후 담당자에게 톡 회신)" },
+              { href: "https://naver.me/xG0udj5t", label: "2030 무료 월급관리 스터디 체험단 링크 (블로그 첨부 필수)" }
+            ]
           },
           {
             title: "미션 가이드",
@@ -1911,6 +1955,7 @@
               "파트 하나당 사진 최소 1개 첨부 · 손글씨 작성 및 다꾸 편하게",
               "위치 정보(지도 첨부) 작성",
               "인스타그램 링크 첨부: https://www.instagram.com/monicas_money_recipe_official",
+              "블로그는 리뷰노트 기본 가이드라인으로 작성 · 2030 무료 월급관리 스터디 체험단 링크(https://naver.me/xG0udj5t) 첨부 필수",
               "협찬 사실 반드시 명시(광고 표기 법령) · 게시물 공개 상태로 최소 6개월 유지 · 일정 변경·취소는 사전 협의"
             ]
           }
@@ -2163,9 +2208,13 @@
     var body = (g.sections || []).map(function (s) {
       var tags = (s.tags || []).map(function (t) { return '<span class="gtag">' + esc(t) + "</span>"; }).join("");
       var items = (s.items || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
-      var link = s.link
-        ? '<a class="glink" href="' + esc(s.link.href) + '">' + esc(s.link.label) + " ↗</a>"
-        : "";
+      var link = (s.links && s.links.length)
+        ? '<div class="glinks">' + s.links.map(function (l) {
+            return '<a class="glink-btn" href="' + esc(l.href) + '"><span>' + esc(l.label) + '</span><span class="ar">↗</span></a>';
+          }).join("") + "</div>"
+        : (s.link
+          ? '<a class="glink" href="' + esc(s.link.href) + '">' + esc(s.link.label) + " ↗</a>"
+          : "");
       return '<div class="gsec"><div class="gsec-t">' + esc(s.t || s.title || "") + "</div>" +
         (tags ? '<div class="gtags">' + tags + "</div>" : "") +
         (items ? '<ul class="glist">' + items + "</ul>" : "") + link +
@@ -2191,7 +2240,8 @@
 
     var guide = w.guide ? guideHTML(w.id, w.guide) : "";
     var guideText = w.guide ? (w.guide.sections || []).map(function (s) {
-      return s.t + " " + (s.items || []).join(" ") + " " + (s.tags || []).join(" ");
+      var linkLabels = (s.links || []).map(function (l) { return l.label; }).join(" ") + (s.link ? " " + s.link.label : "");
+      return (s.t || s.title || "") + " " + (s.items || []).join(" ") + " " + (s.tags || []).join(" ") + " " + linkLabels;
     }).join(" ") : "";
 
     var searchText = [w.src, w.tag, w.title].concat(w.meta).concat([w.period || "", guideText]).join(" ").toLowerCase();
