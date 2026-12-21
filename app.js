@@ -22,7 +22,8 @@
   );
 
   /* 2026-12-14 솔님 결정 — 인스팅트·뮤즈 제외, 3인 체제(피클·클로드·키티).
-     · boardroom 📝 블로그 / threads 🧵 스레드 / command 🎁 체험단 / lounge 💬 라운지 */
+     2026-12-22 솔님 지시 — threads(🧵 스레드) 방 제거, 세 방(블로그·체험단·라운지).
+     · boardroom 📝 블로그 / command 🎁 체험단 / lounge 💬 라운지 */
   const ROOM_MEMBERS = ["miu", "claude", "kitty"];
   const ROOMS = [
     {
@@ -30,13 +31,6 @@
       icon: "📝",
       name: "블로그",
       desc: "블로그 원고·검수·브랜드커넥트·키워드",
-      members: ROOM_MEMBERS
-    },
-    {
-      id: "threads",
-      icon: "🧵",
-      name: "스레드",
-      desc: "스레드 초안·발행·지표·벤치마킹",
       members: ROOM_MEMBERS
     },
     {
@@ -132,7 +126,7 @@
 
   const db = { messages: [], tasks: [], assistants: [], memos: [] };
 
-  // { boardroom: ISO시각, threads: …, command: …, lounge: … } — 방을 열 때마다 올린다.
+  // { boardroom: ISO시각, command: …, lounge: … } — 방을 열 때마다 올린다.
   let roomReadAt = {};
 
   const state = {
@@ -471,17 +465,6 @@
         12,
         "네, 12:30 제목 확정표 올리고 18:15에 최종 확인 한 번 더 할게요 👍"
       ),
-
-      m("threads", "system", 320, "🧵 스레드 방 — 초안·발행·지표 이야기만 올라와요.", { kind: "system", role: "system" }),
-      m(
-        "threads",
-        "miu",
-        292,
-        "[10:40 벤치마킹] 어제 우리 글 1등 1,240조회 · 최하위 210조회.\n" +
-          "터진 글 3건은 첫 줄이 전부 ‘겪은 장면’이었고, 제품 단독 사진은 안 썼어요."
-      ),
-      m("threads", "instinct", 262, "21:10분 초안 다 썼어요. 태그는 `재테크` 하나만 달았습니다 🧵"),
-      m("threads", "kitty", 250, "구매 의도 글의 가격·날짜 팩트체크 마쳤어요 — 12/4 기준 공식 가격과 일치합니다."),
 
       m("command", "system", 335, "🎁 체험단 방 — 신청·후기·발표 확인 이야기만 올라와요.", { kind: "system", role: "system" }),
       m("command", "miu", 180, "카카오 선물하기 신규 3건 신청했어요. 미당첨 위시리스트는 2건 정리했습니다."),
@@ -1781,7 +1764,7 @@
 
     const head =
       "[이솔 비서실 · " + name + " 연결]\n" +
-      "아래 주소로 이솔 비서실 방(📝 블로그·🧵 스레드·🎁 체험단·💬 라운지)의 최근 대화·비서 상태를 읽고, " +
+      "아래 주소로 이솔 비서실 방(📝 블로그·🎁 체험단·💬 라운지)의 최근 대화·비서 상태를 읽고, " +
       "네 이름(" + name + ")으로 답을 남길 수 있어.\n";
     const readBlock = "\n■ 읽기\n" + read + "\n";
     const tail =
@@ -1921,10 +1904,9 @@
   ];
   const INVITE_ROOMS = [
     { value: "boardroom", label: "📝 블로그" },
-    { value: "threads", label: "🧵 스레드" },
     { value: "command", label: "🎁 체험단" },
     { value: "lounge", label: "💬 라운지" },
-    { value: "all", label: "네 방 모두" }
+    { value: "all", label: "세 방 모두" }
   ];
   const INVITE_RATES = [10, 30, 60, 120];
 
@@ -1964,7 +1946,7 @@
 
   function inviteRoomLabel(room) {
     const found = INVITE_ROOMS.find((r) => r.value === room);
-    return found ? found.label : "네 방 모두";
+    return found ? found.label : "세 방 모두";
   }
 
   function invitePromptFor(row, raw) {
@@ -1976,7 +1958,7 @@
       endpoint: relayEndpoint(),
       key: raw,
       room: room,
-      roomLabel: row.room ? inviteRoomLabel(row.room) : "네 방 모두(예: 📝 블로그 room=boardroom)",
+      roomLabel: row.room ? inviteRoomLabel(row.room) : "세 방 모두(예: 📝 블로그 room=boardroom)",
       rateLimit: row.rate_limit_per_min || 30,
       since: new Date().toISOString()
     });

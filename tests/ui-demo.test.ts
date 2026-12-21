@@ -93,15 +93,16 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   ok("비서 목록에 없는 AI 이름이 말풍선에 뜬다", chatText.includes("요메이츠") && chatText.includes("요메이츠가 보낸 지난주 리서치"), chatText.slice(0, 120));
 
   const roomStatus = doc.querySelector("#roomStatus")?.textContent || "";
-  ok("대회의실 상태줄이 ON 4명", roomStatus.includes("ON 4명"), roomStatus);
+  ok("대회의실 상태줄이 ON 3명", roomStatus.includes("ON 3명"), roomStatus);
   const roomPills = Array.from(doc.querySelectorAll("#roomTabs .room-pill")).map((p: any) => p.getAttribute("data-room"));
   ok(
-    "방은 블로그·스레드·체험단·라운지 네 곳",
-    JSON.stringify(roomPills) === JSON.stringify(["boardroom", "threads", "command", "lounge"]),
+    "방은 블로그·체험단·라운지 세 곳",
+    JSON.stringify(roomPills) === JSON.stringify(["boardroom", "command", "lounge"]),
     JSON.stringify(roomPills),
   );
   const roomTabText = doc.querySelector("#roomTabs")?.textContent || "";
-  ok("방 탭 이름이 블로그·스레드·체험단·라운지", ["블로그", "스레드", "체험단", "라운지"].every((n) => roomTabText.includes(n)), roomTabText);
+  ok("방 탭 이름이 블로그·체험단·라운지", ["블로그", "체험단", "라운지"].every((n) => roomTabText.includes(n)), roomTabText);
+  ok("스레드 방 탭은 없다", !roomTabText.includes("스레드"), roomTabText);
   ok("옛 이름(대회의실·지휘실)이 탭에 없다", !roomTabText.includes("대회의실") && !roomTabText.includes("지휘실"), roomTabText);
   ok("제외한 키링의 과거 글이 이름과 함께 보인다", chatText.includes("키링") && chatText.includes("지난주 배송 3건"), chatText.slice(0, 200));
   ok("제외한 BrowserOS 과거 글이 이름·역할과 함께 보인다", chatText.includes("BrowserOS") && chatText.includes("브라우저 세션 점검") && chatText.includes("브라우저"), chatText.slice(0, 300));
@@ -119,7 +120,7 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   ok("저장된 비서 목록에서도 뮤즈 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "muse"));
   ok("저장된 비서 목록에서도 챗지피티 행을 걷어낸다", !(savedAfter.assistants || []).some((a: any) => a.id === "chatgpt"));
   ok("저장된 비서 목록에 키티가 있다", (savedAfter.assistants || []).some((a: any) => a.id === "kitty"));
-  ok("저장된 비서 목록이 네 명", (savedAfter.assistants || []).length === 4, JSON.stringify((savedAfter.assistants || []).map((a: any) => a.id)));
+  ok("저장된 비서 목록이 세 명", (savedAfter.assistants || []).length === 3, JSON.stringify((savedAfter.assistants || []).map((a: any) => a.id)));
 
   const click = (selector: string) => {
     const el = doc.querySelector(selector);
@@ -127,11 +128,11 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
     el.dispatchEvent(new win.MouseEvent("click", { bubbles: true, cancelable: true }));
   };
 
-  // ── 받는 비서 칩: 다섯 개 한 줄 + 누르면 @멘션 자동 삽입 ──
+  // ── 받는 비서 칩: 네 개 한 줄 + 누르면 @멘션 자동 삽입 ──
   const chipIds = Array.from(doc.querySelectorAll("#recipients .recipient")).map((b: any) => b.getAttribute("data-recipient"));
-  ok("받는 비서 칩이 전체+네 명", JSON.stringify(chipIds) === JSON.stringify(["all", "miu", "claude", "instinct", "kitty"]), JSON.stringify(chipIds));
+  ok("받는 비서 칩이 전체+세 명", JSON.stringify(chipIds) === JSON.stringify(["all", "miu", "claude", "kitty"]), JSON.stringify(chipIds));
   const chipLabels = Array.from(doc.querySelectorAll("#recipients .recipient .recipient-name")).map((s: any) => s.textContent);
-  ok("칩 이름이 전체·피클·클로드·인스팅트·키티", JSON.stringify(chipLabels) === JSON.stringify(["전체", "피클", "클로드", "인스팅트", "키티"]), JSON.stringify(chipLabels));
+  ok("칩 이름이 전체·피클·클로드·키티", JSON.stringify(chipLabels) === JSON.stringify(["전체", "피클", "클로드", "키티"]), JSON.stringify(chipLabels));
   const css = read("styles.css");
   ok("받는 비서 줄은 줄바꿈하지 않는다(flex-wrap: nowrap)", /\.recipients\s*\{[^}]*flex-wrap:\s*nowrap/.test(css), (css.match(/\.recipients\s*\{[^}]*\}/) || [""])[0]);
   ok("칩 이름은 말줄임(ellipsis)", css.includes(".recipient-name") && /\.recipient-name\s*\{[^}]*text-overflow:\s*ellipsis/.test(css));
@@ -146,9 +147,9 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   ok("클로드로 바꾸면 앞 멘션만 교체되고 본문은 남는다", inputEl.value === "@클로드 건강검진 미수검자 명단 정리해줘", JSON.stringify(inputEl.value));
 
   click('[data-recipient="all"]');
-  ok("전체를 누르면 네 명 멘션이 앞에 들어간다", inputEl.value === "@피클 @클로드 @인스팅트 @키티 건강검진 미수검자 명단 정리해줘", JSON.stringify(inputEl.value));
+  ok("전체를 누르면 세 명 멘션이 앞에 들어간다", inputEl.value === "@피클 @클로드 @키티 건강검진 미수검자 명단 정리해줘", JSON.stringify(inputEl.value));
   click('[data-recipient="all"]');
-  ok("전체를 다시 눌러도 멘션이 겹치지 않는다", inputEl.value === "@피클 @클로드 @인스팅트 @키티 건강검진 미수검자 명단 정리해줘", JSON.stringify(inputEl.value));
+  ok("전체를 다시 눌러도 멘션이 겹치지 않는다", inputEl.value === "@피클 @클로드 @키티 건강검진 미수검자 명단 정리해줘", JSON.stringify(inputEl.value));
 
   click('[data-recipient="kitty"]');
   inputEl.value = "@키티 크몽 승인 메일 확인해줘";
@@ -161,15 +162,15 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   const lastSent = (storedAfterSend.messages || []).slice(-1)[0];
   ok("보낸 글 본문에 @멘션이 함께 들어간다", String(lastSent?.body || "").startsWith("@키티 "), String(lastSent?.body || ""));
 
-  // 네 방 모두 멤버는 네 명 — 어느 방에서 '전체'를 눌러도 네 명 멘션이 들어간다.
-  for (const room of ["boardroom", "threads", "command", "lounge"]) {
+  // 세 방 모두 멤버는 세 명 — 어느 방에서 '전체'를 눌러도 세 명 멘션이 들어간다.
+  for (const room of ["boardroom", "command", "lounge"]) {
     click('[data-room="' + room + '"]');
     const status = doc.querySelector("#roomStatus")?.textContent || "";
-    ok(room + " 방 상태줄이 ON 4명", status.includes("ON 4명"), status);
+    ok(room + " 방 상태줄이 ON 3명", status.includes("ON 3명"), status);
     click('[data-recipient="all"]');
     ok(
-      room + " 방 전체 멘션은 네 명",
-      inputEl.value === "@피클 @클로드 @인스팅트 @키티 ",
+      room + " 방 전체 멘션은 세 명",
+      inputEl.value === "@피클 @클로드 @키티 ",
       JSON.stringify(inputEl.value),
     );
     inputEl.value = "";
@@ -182,9 +183,10 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   const modal = () => doc.querySelector("#modalRoot")?.textContent || "";
   ok("초대 모달이 열린다", modal().includes("AI 초대 키"), modal().slice(0, 80));
   ok("발급 전 안내 문구", modal().includes("아직 발급한 초대 키가 없어요"), modal().slice(0, 200));
-  ok("비서 4명 + 새 AI 칩", doc.querySelectorAll("#invitePresets .pick").length === 5, String(doc.querySelectorAll("#invitePresets .pick").length));
+  ok("비서 3명 + 새 AI 칩", doc.querySelectorAll("#invitePresets .pick").length === 4, String(doc.querySelectorAll("#invitePresets .pick").length));
   ok("초대 칩에 키티 포함", (doc.querySelector("#invitePresets")?.textContent || "").includes("키티"));
-  ok("초대 칩에 피클·인스팅트 포함", (doc.querySelector("#invitePresets")?.textContent || "").includes("피클") && (doc.querySelector("#invitePresets")?.textContent || "").includes("인스팅트"));
+  ok("초대 칩에 피클·클로드 포함", (doc.querySelector("#invitePresets")?.textContent || "").includes("피클") && (doc.querySelector("#invitePresets")?.textContent || "").includes("클로드"));
+  ok("초대 칩에 인스팅트 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("인스팅트"), doc.querySelector("#invitePresets")?.textContent || "");
   ok("초대 칩에 요메이츠 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("요메이츠"), doc.querySelector("#invitePresets")?.textContent || "");
   ok("초대 칩에 BrowserOS 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("BrowserOS"), doc.querySelector("#invitePresets")?.textContent || "");
   ok("초대 칩에 키링 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("키링"), doc.querySelector("#invitePresets")?.textContent || "");
@@ -192,11 +194,11 @@ Deno.test("데모 모드에서 초대 키 화면이 끝까지 동작한다", asy
   ok("초대 칩에 챗지피티 없음", !(doc.querySelector("#invitePresets")?.textContent || "").includes("챗지피티"), doc.querySelector("#invitePresets")?.textContent || "");
   const inviteRoomOptions = Array.from(doc.querySelectorAll("#inviteRoom option")).map((o: any) => o.getAttribute("value"));
   ok(
-    "초대 키 방 선택지가 네 방 + 모두",
-    JSON.stringify(inviteRoomOptions) === JSON.stringify(["boardroom", "threads", "command", "lounge", "all"]),
+    "초대 키 방 선택지가 세 방 + 모두",
+    JSON.stringify(inviteRoomOptions) === JSON.stringify(["boardroom", "command", "lounge", "all"]),
     JSON.stringify(inviteRoomOptions),
   );
-  ok("초대 키 방 선택지에 '네 방 모두'", (doc.querySelector("#inviteRoom")?.textContent || "").includes("네 방 모두"), doc.querySelector("#inviteRoom")?.textContent || "");
+  ok("초대 키 방 선택지에 '세 방 모두'", (doc.querySelector("#inviteRoom")?.textContent || "").includes("세 방 모두"), doc.querySelector("#inviteRoom")?.textContent || "");
 
   // 새 AI(제미나이) 발급 — id 를 비우면 자동 생성
   const nameInput = doc.querySelector("#inviteName") as unknown as HTMLInputElement;
@@ -352,6 +354,7 @@ Deno.test("방 탭에 안 읽은 새 글 수 뱃지가 뜨고 방을 열면 지�
     assistants: ASSISTANTS_FOUR,
     messages: [
       { id: "b-1", room: "boardroom", sender_id: "claude", sender_name: "클로드", role: "assistant", kind: "text", body: "블로그 원고 검수 마쳤어요", recipient: "all", created_at: iso(5 * MIN) },
+      // 2026-12-22 제거된 threads 방의 과거 글 — DB에 남아 있어도 탭·뱃지·화면에 나오면 안 된다.
       { id: "t-old", room: "threads", sender_id: "claude", sender_name: "클로드", role: "assistant", kind: "text", body: "어제 스레드 초안", recipient: "all", created_at: iso(3 * HOUR) },
       { id: "t-new", room: "threads", sender_id: "claude", sender_name: "클로드", role: "assistant", kind: "text", body: "오늘 스레드 발행 완료", recipient: "all", created_at: iso(20 * MIN) },
       { id: "t-mine", room: "threads", sender_id: "user", sender_name: "이솔", role: "user", kind: "text", body: "이건 내가 쓴 글", recipient: "all", created_at: iso(10 * MIN) },
@@ -382,23 +385,24 @@ Deno.test("방 탭에 안 읽은 새 글 수 뱃지가 뜨고 방을 열면 지�
   };
 
   // ── 처음 불러올 때: 마지막으로 읽은 뒤에 온 글만 센다 ──
+  ok("방 탭은 블로그·체험단·라운지 세 개뿐 — 스레드 탭은 없다", !pill("threads") && doc.querySelectorAll("#roomTabs .room-pill").length === 3, String(doc.querySelectorAll("#roomTabs .room-pill").length));
   ok("보고 있는 방(블로그)에는 뱃지가 없다", !badge("boardroom"), String(badge("boardroom")));
-  ok("스레드 뱃지는 새 글 1개 — 내가 쓴 글은 빼고", count("threads") === "1", count("threads"));
   ok("체험단 뱃지는 새 글 2개 — 시스템 안내문은 빼고", count("command") === "2", count("command"));
   ok("라운지 뱃지는 99+ 로 줄여 쓴다", badge("lounge")?.textContent === "99+" && count("lounge") === "101", String(badge("lounge")?.textContent));
-  ok("뱃지 숫자가 화면 글자로도 보인다", badge("threads")?.textContent === "1" && badge("command")?.textContent === "2");
+  ok("뱃지 숫자가 화면 글자로도 보인다", badge("lounge")?.textContent === "99+" && badge("command")?.textContent === "2");
   ok("새 긴 방은 sr-only 에도 몇 개인지 남긴다", (pill("command")?.textContent || "").includes("새 글 2개"), pill("command")?.textContent || "");
   ok("새 글이 있는 방은 has-unread 표시", pill("command")?.classList.contains("has-unread") === true);
   ok("처음 연 방의 읽은 시각은 지금으로 올라간다", readMs("boardroom") >= NOW - 5000, String(readMs("boardroom") - NOW));
-  ok("읽지 않은 방의 읽은 시각은 그대로", readMs("threads") === new Date(iso(HOUR)).getTime(), String(readMs("threads")));
+  ok("읽지 않은 방의 읽은 시각은 그대로", readMs("command") === new Date(iso(HOUR)).getTime(), String(readMs("command")));
+  ok("제거된 threads 방의 과거 글은 블로그 화면에 안 보인다", !(doc.querySelector("#chatList")?.textContent || "").includes("스레드"), (doc.querySelector("#chatList")?.textContent || "").slice(0, 120));
 
   // ── 방을 누르면 그 방 뱃지가 바로 지워진다 ──
-  click('[data-room="threads"]');
+  click('[data-room="command"]');
   await sleep(80);
-  ok("스레드 방을 열면 뱃지가 사라진다", !badge("threads"));
-  ok("스레드 탭 has-unread 도 사라진다", pill("threads")?.classList.contains("has-unread") !== true);
-  ok("연 방의 읽은 시각이 가장 최근 글까지 올라간다", readMs("threads") >= new Date(iso(20 * MIN)).getTime(), String(readMs("threads") - new Date(iso(20 * MIN)).getTime()));
-  ok("다른 방(체험단) 뱃지는 그대로 2", count("command") === "2", count("command"));
+  ok("체험단 방을 열면 뱃지가 사라진다", !badge("command"));
+  ok("체험단 탭 has-unread 도 사라진다", pill("command")?.classList.contains("has-unread") !== true);
+  ok("연 방의 읽은 시각이 가장 최근 글까지 올라간다", readMs("command") >= NOW - 5000, String(readMs("command") - NOW));
+  ok("다른 방(라운지) 뱃지는 그대로 101", count("lounge") === "101", count("lounge"));
 
   // ── 다른 탭에서 새 글이 올라오면(데모 모드) 안 보고 있는 방에 뱃지가 붙는다 ──
   const pushNew = (row: any) => {
@@ -416,30 +420,29 @@ Deno.test("방 탭에 안 읽은 새 글 수 뱃지가 뜨고 방을 열면 지�
   pushNew({ id: "t-3", room: "threads", sender_id: "claude", sender_name: "클로드", role: "assistant", kind: "text", body: "보고 있는 방에 새 글", recipient: "all", created_at: at });
   await sleep(120);
 
-  ok("새 글이 오면 체험단 뱃지가 3으로 늘어난다", count("command") === "3", count("command"));
+  ok("지금 보고 있는 체험단 방에는 뱃지가 안 붙는다", !badge("command"));
   ok("블로그 방은 지금 안 보고 있어 뱃지가 1 붙는다", count("boardroom") === "1", count("boardroom"));
-  ok("지금 보고 있는 스레드 방에는 뱃지가 안 붙는다", !badge("threads"));
-
-  click('[data-room="command"]');
-  await sleep(80);
-  ok("체험단 방을 열면 3이 지워진다", !badge("command"));
-  ok("블로그 뱃지는 남아 있다", count("boardroom") === "1", count("boardroom"));
+  ok("제거된 threads 방 글이 와도 탭·뱃지가 없다", !pill("threads") && doc.querySelectorAll("#roomTabs .room-pill").length === 3);
 
   click('[data-room="boardroom"]');
+  await sleep(80);
+  ok("블로그 방을 열면 뱃지가 지워진다", !badge("boardroom"));
+
   click('[data-room="lounge"]');
   await sleep(80);
   ok("모든 방을 돌면 뱃지가 모두 사라진다", doc.querySelectorAll("#roomTabs .room-badge").length === 0);
   const readsAll = JSON.parse(win.localStorage.getItem("yisol-office.read.v1") || "{}");
-  ok("네 방 모두 읽은 시각이 저장된다", ["boardroom", "threads", "command", "lounge"].every((r) => !!readsAll[r]), Object.keys(readsAll).join(","));
+  ok("세 방 모두 읽은 시각이 저장된다", ["boardroom", "command", "lounge"].every((r) => !!readsAll[r]), Object.keys(readsAll).join(","));
+  ok("제거된 threads 방은 읽은 시각에 저장되지 않는다", !("threads" in readsAll), Object.keys(readsAll).join(","));
 
   // ── 저장된 읽은 시각이 없으면(새 기기) 예전 글이 전부 새 글로 뜨지 않는다 ──
   const fresh = bootOffice(stored, null);
   await sleep(150);
   ok("새 기기 첫 화면에는 뱃지가 없다", fresh.doc.querySelectorAll("#roomTabs .room-badge").length === 0);
   const freshReads = JSON.parse(fresh.win.localStorage.getItem("yisol-office.read.v1") || "{}");
-  ok("첫 화면에서 네 방 읽은 시각을 지금으로 채운다", ["boardroom", "threads", "command", "lounge"].every((r) => new Date(freshReads[r] || 0).getTime() >= NOW - 5000), JSON.stringify(freshReads));
+  ok("첫 화면에서 세 방 읽은 시각을 지금으로 채운다", ["boardroom", "command", "lounge"].every((r) => new Date(freshReads[r] || 0).getTime() >= NOW - 5000), JSON.stringify(freshReads));
 
-  // ── 스타일: 뱃지는 작고, 모바일에서도 네 방이 한 줄 ──
+  // ── 스타일: 뱃지는 작고, 모바일에서도 세 방이 한 줄 ──
   const css = read("styles.css");
   ok("뱃지 스타일이 있다", /\.room-badge\s*\{[^}]*border-radius:\s*999px/.test(css));
   ok("방 탭 줄은 줄바꿈하지 않는다", !/\.room-tabs\s*\{[^}]*flex-wrap:\s*wrap/.test(css));

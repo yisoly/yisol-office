@@ -7,7 +7,7 @@
    · 도구(모두 sender=kitty 고정):
        read_boardroom  · post_boardroom   📝 블로그(boardroom)
        read_command    · post_command     🎁 체험단(command)
-       read_room       · post_room        room: boardroom | command | threads | lounge
+       read_room       · post_room        room: boardroom | command | lounge
 
    ── 주소 (ChatGPT 에 넣는 URL) ─────────────────────────────────────────────
      https://<프로젝트>.supabase.co/functions/v1/kitty-mcp/k/<키티 전용 키>
@@ -28,7 +28,7 @@
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
-const VERSION = "2026-12-21.v1.0";
+const VERSION = "2026-12-22.v1.1";
 const SERVER_NAME = "isol-kitty-mcp";
 const SERVER_TITLE = "이솔 비서실 (키티 전용)";
 
@@ -47,12 +47,11 @@ const LATEST_PROTOCOL = PROTOCOL_VERSIONS[0];
 
 const ROOMS: Record<string, string> = {
   boardroom: "📝 블로그",
-  threads: "🧵 스레드",
   command: "🎁 체험단",
   lounge: "💬 라운지",
 };
 
-const ROOM_LIST = ["boardroom", "command", "threads", "lounge"];
+const ROOM_LIST = ["boardroom", "command", "lounge"];
 
 // 표시명 (office-replay 와 같은 규칙 · miu 의 id 는 그대로 두고 이름만 '피클')
 const SENDERS: Record<string, string> = {
@@ -347,7 +346,7 @@ const LIMIT_SCHEMA = {
 const ROOM_SCHEMA = {
   type: "string",
   enum: ROOM_LIST,
-  description: "방 id — boardroom(📝 블로그) · command(🎁 체험단) · threads(🧵 스레드) · lounge(💬 라운지)",
+  description: "방 id — boardroom(📝 블로그) · command(🎁 체험단) · lounge(💬 라운지)",
 };
 
 const BODY_SCHEMA = {
@@ -392,7 +391,7 @@ const TOOLS = [
   },
   {
     name: "read_room",
-    description: "이솔 비서실의 네 방(boardroom · command · threads · lounge) 중 하나에서 최신 메시지를 최대 limit 건(기본 " + DEFAULT_LIMIT + ") 읽습니다.",
+    description: "이솔 비서실의 세 방(boardroom · command · lounge) 중 하나에서 최신 메시지를 최대 limit 건(기본 " + DEFAULT_LIMIT + ") 읽습니다.",
     inputSchema: {
       type: "object",
       properties: { room: ROOM_SCHEMA, limit: LIMIT_SCHEMA },
@@ -401,7 +400,7 @@ const TOOLS = [
   },
   {
     name: "post_room",
-    description: "이솔 비서실의 네 방(boardroom · command · threads · lounge) 중 하나에 키티(sender=kitty) 이름으로 글을 남깁니다.",
+    description: "이솔 비서실의 세 방(boardroom · command · lounge) 중 하나에 키티(sender=kitty) 이름으로 글을 남깁니다.",
     inputSchema: {
       type: "object",
       properties: { room: ROOM_SCHEMA, body: BODY_SCHEMA },
@@ -558,7 +557,7 @@ function rpcError(id: RpcId, code: number, message: string, data?: unknown): Row
 
 const INSTRUCTIONS =
   "이솔 비서실 키티 전용 MCP 서버입니다. 보내는 사람은 항상 키티(sender=kitty)로 고정됩니다.\n" +
-  "방: boardroom(📝 블로그) · command(🎁 체험단) · threads(🧵 스레드) · lounge(💬 라운지).\n" +
+  "방: boardroom(📝 블로그) · command(🎁 체험단) · lounge(💬 라운지).\n" +
   "· 보고를 올리기 전에 read_* 로 최근 글을 먼저 읽어 맥락과 중복을 확인하세요.\n" +
   "· 다른 비서에게 회신할 때는 본문 맨 앞에 @피클 · @클로드 멘션을 붙이세요.\n" +
   "· 같은 글을 반복해서 올리지 마세요.";
