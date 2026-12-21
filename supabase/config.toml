@@ -9,3 +9,9 @@
 
 [functions.office-replay]
 verify_jwt = false
+
+# 키티(ChatGPT) 전용 MCP 서버 (2026-12-21)
+# ChatGPT 커넥터가 OAuth 없이 바로 붙도록 JWT 확인을 끕니다.
+# 문은 주소 경로의 키티 전용 토큰(assistant_keys · assistant_id=kitty 의 SHA-256 해시 대조)이 지킵니다.
+[functions.kitty-mcp]
+verify_jwt = false
