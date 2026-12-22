@@ -312,11 +312,19 @@
   .tl-list .src.brandconnect{background:var(--teal-soft);color:var(--teal)}
   .tl-list .name{flex:1 1 auto;min-width:0}
   .kind{font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap;background:var(--line);color:var(--sub)}
+  .kind.예약{background:var(--amber-soft);color:var(--amber)}
   .kind.발표{background:var(--blue-soft);color:var(--blue)}
-  .kind.마감{background:var(--amber-soft);color:var(--amber)}
-  .kind.실행,.kind.확인{background:var(--green-soft);color:var(--green)}
+  .kind.마감{background:var(--accent-soft);color:var(--accent)}
+  .kind.일정,.kind.실행,.kind.확인{background:var(--green-soft);color:var(--green)}
   .kind.gjd{background:var(--fg);color:var(--bg)}
   .tl-list input:checked ~ .name{color:var(--sub);text-decoration:line-through}
+  .tl-groups{display:grid;gap:9px;margin-top:8px}
+  .tl-group{min-width:0}
+  .tl-group + .tl-group{padding-top:9px;border-top:1px dashed var(--line)}
+  .tl-ghead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .tl-gcnt{font-size:12.5px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .tl-gnote{font-size:10.5px;font-weight:700;color:var(--sub)}
+  .tl-group .tl-list{margin-top:1px}
 
   /* auto */
   .auto-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
@@ -374,13 +382,14 @@
   }
   .cal-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--sub);margin-bottom:10px}
   .cal-legend span{display:inline-flex;align-items:center;gap:4px}
-  .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  #calWrap{padding-left:9px;padding-right:9px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
   .cal-dow{text-align:center;font-size:11px;font-weight:700;color:var(--sub);padding:4px 0}
   .cal-dow.sun{color:var(--accent)}
   .cal-dow.sat{color:var(--blue)}
   .cal-day{
     appearance:none;-webkit-appearance:none;cursor:pointer;font-family:inherit;
-    min-width:0;min-height:60px;padding:4px 2px;border-radius:10px;
+    min-width:0;min-height:60px;padding:4px 1px;border-radius:10px;
     background:var(--card-2);border:1px solid transparent;color:var(--fg);
     display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;
     overflow:hidden;
@@ -397,13 +406,14 @@
   }
   .cal-pills{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0}
   .cal-pill{
-    font-size:9px;font-weight:800;line-height:1.25;padding:1px 3px;border-radius:4px;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;width:100%;
+    font-size:9px;font-weight:800;line-height:1.25;letter-spacing:-.02em;padding:1px 2px;border-radius:4px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;width:100%;flex:0 0 auto;
   }
   .cal-pill.dead{background:var(--accent-soft);color:var(--accent)}
   .cal-pill.book{background:var(--amber-soft);color:var(--amber)}
-  .cal-pill.ann{background:var(--blue-soft);color:var(--blue)}
-  .cal-pill.act{background:var(--green-soft);color:var(--green)}
+  .cal-pill.ann{background:var(--blue-soft);color:var(--blue);font-size:8.5px;letter-spacing:-.02em;padding:1px 1px}
+  .cal-pill.ann.tight{font-size:8px;letter-spacing:-.03em}
+  .cal-pill.act{background:var(--green-soft);color:var(--green);font-size:8.5px;letter-spacing:-.02em;padding:1px 1px}
   .cal-pill.gjd{background:var(--fg);color:var(--bg)}
   .cal-dot{width:6px;height:6px;border-radius:999px;display:inline-block}
   .cal-dot.dead{background:var(--accent)}
@@ -594,6 +604,13 @@
 
   /* ---------- 최근 업데이트 (맨 위 항목만 추가하면 돼요) ---------- */
   var UPDATES = [
+    { id: "tr12.22-8", at: "12/22 13:15",
+      lines: [
+        "<b>📅 달력 배지·날짜 상세목록 1:1 일치 수정 — 예약 → 마감 → 발표 N개(기자단 포함) → 확인 순서·개수 통일</b>",
+        "달력 칸: 예약·마감은 짧은 이름 배지 전부 표시(3개 잘림 제거) · 발표는 기자단 포함 전체 건수 ‘발표 N개’로 절대 안 잘림 · 실행·일정은 ‘확인 N개’ · 예시 12/23 = 예약 2(호호필라·제이왁싱) + 마감 1(코코마감) + 발표 26개(기자단 1건 포함) + 확인 1개",
+        "날짜 클릭 아래 목록: 같은 순서로 예약·마감·발표·확인 그룹 헤더에 개수 표시 · 기자단 항목은 ‘기자단’ 작은 태그로 구분(발표 N개에 포함) · 목록 색상도 달력 배지와 동일(예약 노랑 · 마감 로즈 · 발표 파랑 · 확인 초록)",
+        "검증: 12/22 예약 2 · 확인 1 · 발표 36개(기자단 2 포함) / 12/23 예약 2 · 마감 1 · 확인 1 · 발표 26개(기자단 1 포함) / 12/24 발표 27개 / 12/28 예약 2 · 마감 2(기자단 1) · 발표 6개 / 12/31 마감 7 · 발표 7개 — 모든 날짜에서 달력 배지와 상세 목록 건수 일치"
+      ] },
     { id: "tr12.22-7", at: "12/22 12:50",
       lines: [
         "<b>12/22 발표 예정 48건 결과 반영 — 미선정 12건 · 캠페인 취소 2건 제거 · 발표대기 12건(원 보고 5 + 로그인 재점검 7) 유지 · 목록없음 21건 비고 표기</b>",
@@ -3552,16 +3569,34 @@
       "</article>";
   }
 
+  function timelineRowHTML(day, item) {
+    var e = item.e, i = item.i;
+    var key = "trial_tl_" + day.date + "_" + i;
+    return "<li>" +
+      '<input type="checkbox" data-key="' + esc(key) + '"' + (isOn(key) ? " checked" : "") + ">" +
+      '<span class="src ' + srcClass(e.src) + '">' + esc(e.src) + "</span>" +
+      (e.type ? '<span class="kind gjd">' + esc(e.type) + "</span>" : "") +
+      '<span class="name">' + esc(e.name) + "</span>" +
+      '<span class="kind ' + esc(e.kind) + '">' + esc(e.kind) + "</span>" +
+      "</li>";
+  }
+
+  /* 날짜 상세 목록은 달력 칸 배지와 같은 분류·순서·개수로 묶는다:
+     예약 → 마감 → 발표(기자단 포함) → 확인(실행·일정 등) */
   function timelineHTML(day) {
-    var rows = day.entries.map(function (e, i) {
-      var key = "trial_tl_" + day.date + "_" + i;
-      return "<li>" +
-        '<input type="checkbox" data-key="' + esc(key) + '"' + (isOn(key) ? " checked" : "") + ">" +
-        '<span class="src ' + srcClass(e.src) + '">' + esc(e.src) + "</span>" +
-        (e.type ? '<span class="kind gjd">' + esc(e.type) + "</span>" : "") +
-        '<span class="name">' + esc(e.name) + "</span>" +
-        '<span class="kind ' + esc(e.kind) + '">' + esc(e.kind) + "</span>" +
-        "</li>";
+    var groups = groupTimelineEntries(day.entries);
+    var gjdAnn = groups.발표.filter(function (x) { return x.e.type === "기자단"; }).length;
+    var body = TL_GROUPS.map(function (g) {
+      var items = groups[g.key];
+      if (!items.length) return "";
+      var note = (g.key === "발표" && gjdAnn) ? '<span class="tl-gnote">기자단 ' + gjdAnn + "건 포함</span>" : "";
+      return '<section class="tl-group">' +
+        '<div class="tl-ghead">' +
+          '<span class="kind ' + g.cls + '">' + g.label + "</span>" +
+          '<span class="tl-gcnt">' + items.length + "개</span>" + note +
+        "</div>" +
+        '<ul class="tl-list">' + items.map(function (item) { return timelineRowHTML(day, item); }).join("") + "</ul>" +
+        "</section>";
     }).join("");
 
     var searchText = (dateLabel(day.date) + " " + day.entries.map(function (e) {
@@ -3578,7 +3613,7 @@
         '<span class="spacer"></span>' +
         '<button class="memo-btn" type="button" data-memo-toggle="tl_' + day.date + '">📝</button>' +
       "</div>" +
-      '<ul class="tl-list">' + rows + "</ul>" +
+      '<div class="tl-groups">' + body + "</div>" +
       '<div class="memo-body" data-memo-body="tl_' + day.date + '" hidden>' +
         '<textarea data-memo="trial_memo_tl_' + day.date + '" placeholder="확인한 결과 메모…" spellcheck="false">' +
         esc(read("trial_memo_tl_" + day.date) || "") + "</textarea>" +
@@ -3717,13 +3752,6 @@
   var calYear = 2026, calMonth = 11; /* 0-indexed: 11 = 12월 */
   var selectedCalDate = todayISO();
 
-  function dotKindClass(kind) {
-    if (kind === "마감") return "dead";
-    if (kind === "예약") return "book";
-    if (kind === "발표") return "ann";
-    return "act";
-  }
-
   function pad2(n) { return n < 10 ? "0" + n : "" + n; }
 
   function shortTag(e) {
@@ -3768,24 +3796,49 @@
     return n.split(" ")[0].slice(0, 4);
   }
 
-  function dayPillsHTML(ents) {
-    if (!ents.length) return "";
-    var pills = [];
-    var annCount = 0, actCount = 0, gjdCount = 0;
-    ents.forEach(function (e) {
-      if (e.type === "기자단") gjdCount++;
-      if (e.kind === "마감" || e.kind === "예약") {
-        pills.push('<span class="cal-pill ' + dotKindClass(e.kind) + '">' + esc(shortTag(e)) + "</span>");
-      } else if (e.kind === "발표") {
-        annCount++;
-      } else {
-        actCount++;
-      }
+  /* 달력 칸 배지와 날짜 상세 목록이 같은 분류·순서·개수를 쓰도록 여기서 한 번만 나눈다
+     순서: 예약 → 마감 → 발표(기자단 포함) → 기타(실행·일정 = 확인) */
+  var TL_GROUPS = [
+    { key: "예약", label: "예약", cls: "예약" },
+    { key: "마감", label: "마감", cls: "마감" },
+    { key: "발표", label: "발표", cls: "발표" },
+    { key: "기타", label: "확인", cls: "확인" }
+  ];
+
+  function timelineGroupKey(kind) {
+    if (kind === "예약" || kind === "마감" || kind === "발표") return kind;
+    return "기타";
+  }
+
+  function groupTimelineEntries(ents) {
+    var groups = { 예약: [], 마감: [], 발표: [], 기타: [] };
+    (ents || []).forEach(function (e, i) {
+      groups[timelineGroupKey(e.kind)].push({ e: e, i: i });
     });
-    if (annCount > 0) pills.push('<span class="cal-pill ann">발표 ' + annCount + "</span>");
-    if (actCount > 0 && pills.length < 3) pills.push('<span class="cal-pill act">확인 ' + actCount + "</span>");
-    pills = pills.slice(0, 3);
-    if (gjdCount > 0) pills.push('<span class="cal-pill gjd">기자단</span>');
+    return groups;
+  }
+
+  function dayPillsHTML(ents) {
+    if (!ents || !ents.length) return "";
+    var groups = groupTimelineEntries(ents);
+    var pills = [];
+    groups.예약.forEach(function (x) {
+      pills.push('<span class="cal-pill book" title="예약 · ' + esc(x.e.name) + '">' + esc(shortTag(x.e)) + "</span>");
+    });
+    groups.마감.forEach(function (x) {
+      pills.push('<span class="cal-pill dead" title="마감 · ' + esc(x.e.name) + '">' + esc(shortTag(x.e)) + "</span>");
+    });
+    var ann = groups.발표;
+    if (ann.length) {
+      var gjd = ann.filter(function (x) { return x.e.type === "기자단"; }).length;
+      pills.push(
+        '<span class="cal-pill ann' + (ann.length >= 100 ? " tight" : "") + '" title="발표 ' + ann.length + "개" + (gjd ? " (기자단 " + gjd + "건 포함)" : "") + '">' +
+          "발표 " + ann.length + "개</span>"
+      );
+    }
+    if (groups.기타.length) {
+      pills.push('<span class="cal-pill act" title="실행·일정 등 확인 ' + groups.기타.length + '개">확인 ' + groups.기타.length + "개</span>");
+    }
     return '<div class="cal-pills">' + pills.join("") + "</div>";
   }
 
@@ -3831,11 +3884,10 @@
         "</div>" +
       "</div>" +
       '<div class="cal-legend">' +
-        '<span><i class="cal-dot dead"></i>마감</span>' +
         '<span><i class="cal-dot book"></i>예약</span>' +
-        '<span><i class="cal-dot ann"></i>발표</span>' +
+        '<span><i class="cal-dot dead"></i>마감</span>' +
+        '<span><i class="cal-dot ann"></i>발표 N개 (기자단 포함)</span>' +
         '<span><i class="cal-dot act"></i>확인</span>' +
-        '<span><i class="cal-dot gjd"></i>기자단</span>' +
       "</div>" +
       '<div class="cal-grid">' + dows + cells.join("") + "</div>";
   }
@@ -3853,7 +3905,7 @@
       timelineList.innerHTML =
         '<article class="card" data-cats="timeline" data-search="">' +
           '<div class="tl-head"><span class="tl-date">' + esc(dateLabel(selectedCalDate)) + '</span><span class="badge cool">일정 없음</span></div>' +
-          '<div class="meta">이 날에 등록된 체험단 발표나 마감이 없어요.</div>' +
+          '<div class="meta">이 날에 등록된 체험단 예약·마감·발표 일정이 없어요.</div>' +
         "</article>";
     }
   }
