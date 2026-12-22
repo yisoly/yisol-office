@@ -935,6 +935,8 @@
       try { client.removeChannel(channel); } catch (err) {}
     }
     channel = null;
+    stopPollingFallback();
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
     db.messages = [];
     db.tasks = [];
     db.assistants = [];
@@ -1101,18 +1103,66 @@
     fillLocal();
   }
 
+  /* 2026-12-22 Egress 절감 — realtime 이 끊겼을 때만 도는 폴백 폴링.
+     · 예전: 10초마다 loadRemoteData()(최근 2,000건 포함 약 2.1MB)를 불렀고,
+       realtime 이 SUBSCRIBED 로 복구돼도 clearInterval 을 하지 않아 계속 돌았다.
+     · 지금: 복구(SUBSCRIBED)되면 폴링을 확실히 멈추고, 폴링 중에는 새 글만 증분으로 받는다(60초 간격). */
+  const POLL_FALLBACK_INTERVAL_MS = 60000;
   let pollTimer = null;
   let retryTimer = null;
 
+  function stopPollingFallback() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+
   function startPollingFallback() {
-    if (pollTimer) return;
+    // 타이머가 이미 있으면 새로 만들지 않는다(중복 setInterval 방지).
+    stopPollingFallback();
     pollTimer = setInterval(async () => {
       if (state.auth !== "in" || !client || document.hidden) return;
       try {
-        await loadRemoteData();
+        await syncLatestChanges();
         renderAll();
       } catch (err) {}
-    }, 10000);
+    }, POLL_FALLBACK_INTERVAL_MS);
+  }
+
+  // 폴백용 경량 동기화 — 마지막으로 가진 글 이후의 새 메시지만 받고,
+  // 작은 표(tasks · assistants · memos)만 다시 읽어 맞춘다(최근 2,000건 전체를 다시 받지 않는다).
+  async function syncLatestChanges() {
+    let latestMs = 0;
+    db.messages.forEach((m) => {
+      const t = Date.parse((m && m.created_at) || "");
+      if (Number.isFinite(t) && t > latestMs) latestMs = t;
+    });
+    const latestIso = latestMs ? new Date(latestMs).toISOString() : "";
+
+    const results = await Promise.all([
+      latestIso
+        ? client
+            .from("messages")
+            .select("*")
+            .gte("created_at", latestIso)
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true })
+        : client.from("messages").select("*").order("created_at", { ascending: false }).limit(1),
+      client.from("tasks").select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
+      client.from("assistants").select("*").order("sort_order", { ascending: true }),
+      client.from("memos").select("*").order("pinned", { ascending: false }).order("updated_at", { ascending: false })
+    ]);
+
+    const failed = results.find((r) => r.error);
+    if (failed) throw failed.error;
+
+    const fresh = (results[0] && results[0].data) || [];
+    fresh.forEach((row) => applyRow("messages", row));
+    db.tasks = results[1].data || [];
+    db.assistants = results[2].data || [];
+    db.memos = results[3].data || [];
+    dropRetiredAssistants();
   }
 
   async function subscribeRealtime() {
@@ -1129,27 +1179,38 @@
     if (channel) {
       try { client.removeChannel(channel); } catch (err) {}
     }
-    channel = client
+    const nextChannel = client
       .channel("yisol-office")
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (p) => onRealtime("messages", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "tasks" }, (p) => onRealtime("tasks", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "assistants" }, (p) => onRealtime("assistants", p))
-      .on("postgres_changes", { event: "*", schema: "public", table: "memos" }, (p) => onRealtime("memos", p))
-      .subscribe((status) => {
-        if (state.auth !== "in") return;
-        if (status === "SUBSCRIBED") {
-          state.conn = "live";
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-          state.conn = "live";
-          startPollingFallback();
-          if (!retryTimer) {
-            retryTimer = setTimeout(() => {
-              if (state.auth === "in" && !document.hidden) subscribeRealtime();
-            }, 5000);
-          }
+      .on("postgres_changes", { event: "*", schema: "public", table: "memos" }, (p) => onRealtime("memos", p));
+    channel = nextChannel;
+    nextChannel.subscribe((status) => {
+      if (state.auth !== "in") return;
+      if (channel !== nextChannel) return; // 새 채널로 교체된 옛 채널의 상태는 무시한다.
+      if (status === "SUBSCRIBED") {
+        state.conn = "live";
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; } // 복구됐으면 예약된 재연결은 취소
+        // 폴백 폴링이 돌고 있었다면 끄고(예전에는 여기서 멈추지 않는 버그), 끊긴 사이 놓친 글을 한 번 따라잡는다.
+        if (pollTimer) {
+          stopPollingFallback();
+          syncLatestChanges()
+            .then(() => { if (state.auth === "in") renderAll(); })
+            .catch(() => {});
         }
-        renderBadge();
-      });
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        state.conn = "live";
+        startPollingFallback();
+        if (!retryTimer) {
+          retryTimer = setTimeout(() => {
+            retryTimer = null;
+            if (state.auth === "in" && !document.hidden) subscribeRealtime();
+          }, 5000);
+        }
+      }
+      renderBadge();
+    });
   }
 
   function onRealtime(table, payload) {

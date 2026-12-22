@@ -99,6 +99,7 @@ window.APP_CONFIG = {
 - 테이블을 나중에 직접 만든 경우 `supabase-schema.sql`의 Realtime 블록만 다시 실행
 - 배지가 **연결 끊김**이면 `config.js`의 URL/anon 키, 프로젝트 일시정지 여부를 확인
   (연결에 실패해도 화면은 로컬 데이터로 열립니다.)
+- 실시간 연결이 `CHANNEL_ERROR`·`TIMED_OUT`·`CLOSED` 로 끊기면 **60초마다 새 글만 증분으로 받는 폴백 폴링**이 돕니다. `SUBSCRIBED` 로 복구되면 폴링은 자동으로 멈추고 끊긴 사이 놓친 글을 한 번 따라잡습니다(2026-12-22 수정 — 예전에는 10초마다 최근 2,000건 전체(약 2.1MB)를 다시 받고 복구돼도 멈추지 않았습니다).
 
 ---
 
@@ -171,6 +172,14 @@ window.APP_CONFIG = {
 - DB에는 과거 `threads` 메시지 레코드 125건이 그대로 남지만(DB CHECK 제약도 그대로) 화면·허용 방 목록·읽은 시각 어디에도 나타나지 않습니다.
 - 맥 워처 두 개(`~/.yisol-office/config.json` · `~/.yisol-codex-watcher/config.json`)도 `poll_interval_seconds` 10→50초, `rooms` 에서 `threads` 제거로 바뀌었습니다(월 호출 약 31만 건).
 - 테스트: `tests/ui-demo.test.ts` 의 방 목록·뱃지 검사를 세 방 기준으로 고치고 스레드 탭/뱃지/읽은 시각이 생기지 않는지 확인합니다.
+
+**v2.10.1 (2026-12-22) — 실시간 폴백 폴링 버그 수정 · Supabase Egress 절감**
+
+- `subscribeRealtime()` 이 `SUBSCRIBED` 로 복구돼도 폴백 폴링(`pollTimer`)을 끄지 않던 버그를 고쳤습니다. 끊길 때마다 10초마다 최근 메시지 2,000건(약 2.1MB)을 통째로 다시 받고 있었습니다.
+- 폴백 폴링은 `stopPollingFallback()` 으로 기존 타이머를 먼저 정리해 중복 `setInterval` 이 쌓이지 않게 했고, 간격을 10초 → **60초**로 늘렸습니다. 폴링 중에는 `syncLatestChanges()` 가 **마지막으로 가진 글 이후의 새 메시지만**(`gte(created_at)` — 최근 2,000건 전체 아님) 받고 작은 표(`tasks`·`assistants`·`memos`)만 다시 읽습니다.
+- 복구(`SUBSCRIBED`) 시 예약된 재연결 타이머를 취소하고, 끊긴 사이 놓친 글을 한 번 따라잡습니다. 새 채널로 교체된 옛 채널의 상태 이벤트는 무시합니다. 로그아웃(`leaveOffice`) 때 폴링·재연결 타이머를 정리합니다.
+- 처음 열 때의 `fetchRecentMessages()`(최근 2,000건, 페이지당 1,000건)는 **그대로** 둡니다 — 줄이면 방 탭의 안 읽은 뱃지(세 방 전체 글 기준)와 위로 스크롤 기록이 달라지기 때문입니다. 이제 이 조회는 페이지를 열 때 한 번만 돕니다.
+- 테스트: `tests/polling-fallback.check.mjs` (SUBSCRIBED 복구 시 `clearInterval`·중복 타이머 방지·60초 간격·증분 조회 확인 28개). 캐시 버전 `app.js ?v=20261222-2`.
 
 **한 번만 하면 되는 배포**
 
