@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>이솔 가계부</title>
+<style>
+  :root {
+    --bg: #faf7f5;
+    --surface: #ffffff;
+    --surface-2: #f3ece8;
+    --border: #e7ddd7;
+    --text: #231c1a;
+    --muted: #786a65;
+    --rose: #b85c6e;
+    --rose-soft: rgba(184, 92, 110, 0.12);
+    --green: #2b7a57;
+    --green-soft: rgba(43, 122, 87, 0.12);
+    --blue: #2d62a3;
+    --blue-soft: rgba(45, 98, 163, 0.12);
+    --amber: #b26b1f;
+    --shadow: 0 2px 10px rgba(35, 28, 26, 0.05);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171312;
+      --surface: #221c1b;
+      --surface-2: #2d2523;
+      --border: #3a302d;
+      --text: #f5efec;
+      --muted: #a99b95;
+      --rose: #e08395;
+      --rose-soft: rgba(224, 131, 149, 0.16);
+      --green: #61c295;
+      --green-soft: rgba(97, 194, 149, 0.16);
+      --blue: #7ab0f5;
+      --blue-soft: rgba(122, 176, 245, 0.16);
+      --amber: #e29d53;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 16px 16px calc(92px + env(safe-area-inset-bottom));
+  }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .title-block h1 {
+    margin: 0; font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 22px; font-weight: 800; letter-spacing: -0.02em;
+  }
+  .title-block .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .month-pills {
+    display: flex; gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 999px;
+  }
+  .pill {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .pill.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  .grid-top {
+    display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px;
+  }
+  @media (min-width: 740px) {
+    .grid-top { grid-template-columns: 1.15fr 1fr; }
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 15px; box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .hero-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .hero-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .hero-num { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; margin: 3px 0; }
+  .delta {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: var(--green-soft); color: var(--green);
+  }
+  .delta.up { background: var(--rose-soft); color: var(--rose); }
+  .delta.forecast { background: var(--blue-soft); color: var(--blue); }
+  .sub-stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px;
+    padding-top: 10px; border-top: 1px dashed var(--border);
+  }
+  .stat-box .k { font-size: 11px; color: var(--muted); }
+  .stat-box .v { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .budget-bar-wrap { margin-top: 10px; }
+  .budget-head {
+    display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px;
+  }
+  .budget-edit {
+    background: none; border: 0; color: var(--rose); font-size: 12px; font-weight: 700; cursor: pointer; padding: 0;
+  }
+  .bar-bg { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--rose); border-radius: 999px; transition: width 0.25s; }
+  .claim-banner {
+    margin-top: 10px; padding: 8px 10px; border-radius: 10px;
+    background: var(--blue-soft); color: var(--blue); font-size: 12px; font-weight: 700;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer;
+  }
+  .cat-list { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .cat-row { display: grid; grid-template-columns: 88px 1fr 78px; align-items: center; gap: 8px; font-size: 12px; }
+  .cat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cat-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .cat-fill { height: 100%; background: var(--rose); border-radius: 999px; }
+  .cat-amt { text-align: right; font-weight: 700; }
+
+  .cal-card { margin-bottom: 12px; }
+  .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal-dow { text-align: center; font-size: 11px; color: var(--muted); font-weight: 700; padding-bottom: 4px; }
+  .cal-cell {
+    min-height: 46px; border-radius: 10px; padding: 4px 3px;
+    background: var(--bg); border: 1px solid transparent;
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    cursor: pointer; font-size: 11px;
+  }
+  .cal-cell.empty { background: transparent; cursor: default; }
+  .cal-cell.has-tx { border-color: var(--border); background: var(--surface); }
+  .cal-cell.selected { border-color: var(--rose); background: var(--rose-soft); }
+  .cal-day { font-weight: 700; font-size: 11px; }
+  .cal-sum { font-size: 10px; color: var(--rose); font-weight: 700; letter-spacing: -0.03em; }
+
+  .quick-strip {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px;
+    scrollbar-width: none;
+  }
+  .quick-strip::-webkit-scrollbar { display: none; }
+  .q-chip {
+    flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .q-chip.income { border-color: rgba(43,122,87,0.35); color: var(--green); }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .search-input {
+    flex: 1 1 140px; min-width: 0;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 12px; padding: 9px 12px; font-size: 14px;
+  }
+  .select-box {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 12px; padding: 9px 10px; font-size: 13px; font-weight: 700;
+  }
+  .btn {
+    border: 0; border-radius: 12px; padding: 9px 14px; font-size: 13px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+  }
+  .btn-primary { background: var(--rose); color: #fff; }
+  .btn-ghost { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+
+  .tx-list { display: flex; flex-direction: column; gap: 8px; }
+  .tx-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 11px 13px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    cursor: pointer;
+  }
+  .tx-item.excluded { opacity: 0.48; }
+  .tx-left { min-width: 0; flex: 1; }
+  .tx-merchant { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-meta { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-top: 4px; font-size: 11px; color: var(--muted); }
+  .badge {
+    padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    background: var(--surface-2); color: var(--text);
+  }
+  .badge.hd { background: var(--rose-soft); color: var(--rose); }
+  .badge.lt { background: rgba(178, 107, 31, 0.14); color: var(--amber); }
+  .badge.cash { background: var(--green-soft); color: var(--green); }
+  .badge.fixed { background: var(--blue-soft); color: var(--blue); }
+  .claim-pill {
+    border: 1px solid var(--blue); background: transparent; color: var(--blue);
+    border-radius: 999px; padding: 2px 8px; font-size: 10px; font-weight: 700; cursor: pointer;
+  }
+  .claim-pill.done { background: var(--blue); color: #fff; }
+  .tx-right { text-align: right; flex-shrink: 0; }
+  .tx-amt { font-size: 15px; font-weight: 800; }
+  .tx-amt.income { color: var(--green); }
+  .tx-amt.minus { color: var(--blue); }
+  .tx-note-preview { font-size: 11px; color: var(--rose); margin-top: 2px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tx-item-sub { font-size: 12px; color: var(--rose); font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-pill {
+    border: 1px dashed var(--rose); background: transparent; color: var(--rose);
+    border-radius: 999px; padding: 1px 7px; font-size: 10px; font-weight: 700; cursor: pointer;
+  }
+
+  .fab-bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: rgba(250, 247, 245, 0.92); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    display: flex; justify-content: center; gap: 8px; z-index: 20;
+  }
+  @media (prefers-color-scheme: dark) {
+    .fab-bar { background: rgba(23, 19, 18, 0.92); }
+  }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    display: none; align-items: flex-end; justify-content: center; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  @media (min-width: 640px) { .modal-backdrop { align-items: center; } }
+  .modal {
+    background: var(--surface); width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
+    border-radius: 20px 20px 0 0; padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 24px rgba(0,0,0,0.2);
+  }
+  @media (min-width: 640px) { .modal { border-radius: 20px; padding: 22px; } }
+  .modal h3 { margin: 0 0 12px; font-size: 17px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .seg button {
+    padding: 8px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--muted); font-weight: 700; cursor: pointer;
+  }
+  .seg button.active { background: var(--rose); border-color: var(--rose); color: #fff; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select {
+    width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 14px;
+  }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-block">
+      <h1>📒 이솔 가계부</h1>
+      <div class="sub">현대 · 롯데카드 + 현금·부수입 통합</div>
+    </div>
+    <div class="month-pills">
+      <button class="pill active" data-month="2026-12">12월</button>
+      <button class="pill" data-month="2026-11">11월</button>
+      <button class="pill" data-month="ALL">전체</button>
+    </div>
+  </header>
+
+  <div class="grid-top">
+    <section class="card">
+      <div class="hero-row">
+        <div>
+          <div class="hero-label" id="heroLabel">2026년 12월 총 지출</div>
+          <div class="hero-num mono" id="heroTotal">0원</div>
+        </div>
+        <div class="delta forecast" id="topBadge">월말 예상 계산 중</div>
+      </div>
+      <div class="sub-stats">
+        <div class="stat-box"><div class="k">현대카드</div><div class="v mono" id="statHd">0원</div></div>
+        <div class="stat-box"><div class="k">롯데카드</div><div class="v mono" id="statLt">0원</div></div>
+        <div class="stat-box"><div class="k">현금·기타</div><div class="v mono" id="statOther">0원</div></div>
+        <div class="stat-box"><div class="k">수입(순수지)</div><div class="v mono" id="statInc" style="color:var(--green);">0원</div></div>
+      </div>
+      <div class="budget-bar-wrap">
+        <div class="budget-head">
+          <span id="budgetText">월 예산 1,500,000원</span>
+          <button class="budget-edit" id="editBudgetBtn">예산 수정</button>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="budgetFill" style="width:0%"></div></div>
+      </div>
+      <div class="budget-bar-wrap" id="lottePerfWrap">
+        <div class="budget-head">
+          <span>💳 롯데 Paris 실적 (50만 기준)</span>
+          <span class="mono" id="lottePerfText" style="font-weight:700;color:var(--text);">0원 (0%)</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="lottePerfFill" style="width:0%;background:var(--blue);"></div></div>
+        <div id="lottePerfSub" style="font-size:11px;color:var(--muted);margin-top:4px;">쿠팡·네이버페이 제외 기준</div>
+      </div>
+      <div class="claim-banner" id="claimBanner" style="display:none;">
+        <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
+          <span id="claimBannerText">🏥 실손 미청구 병원·약국 합계 0원</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+          <button type="button" id="filterClaimBtn" style="border:0;background:rgba(255,255,255,0.85);color:var(--blue);font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;">내역보기</button>
+          <button type="button" id="allClaimDoneBtn" style="border:0;background:var(--blue);color:#fff;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;">전체 청구완료 처리</button>
+        </div>
+      </div>
+      <div class="check-row" id="onnuriRow" style="margin-top:8px;display:none;">
+        <input type="checkbox" id="onnuriToggle">
+        <label for="onnuriToggle" style="color:var(--muted);cursor:pointer;">11월 메가온누리약국 279,000원(청구 0원) 제외</label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="hero-row" style="margin-bottom:4px;">
+        <div class="hero-label">카테고리별 지출</div>
+        <div class="hero-label mono" id="fixedVarText">고정 0 · 변동 0</div>
+      </div>
+      <div class="cat-list" id="catList"></div>
+    </section>
+  </div>
+
+  <section class="card cal-card" id="calSection">
+    <div class="cal-head">
+      <div class="hero-label" id="calTitle">📅 일별 지출 달력 (날짜 탭하면 필터)</div>
+      <button class="budget-edit" id="clearDateBtn" style="display:none;">날짜 필터 해제</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </section>
+
+  <div class="quick-strip">
+    <button class="q-chip" data-q='{"merchant":"카페","amount":5000,"category":"식비·카페","card":"현금·이체"}'>☕ 카페 +5천</button>
+    <button class="q-chip" data-q='{"merchant":"점심 식사","amount":12000,"category":"식비·카페","card":"현금·이체"}'>🍽️ 식사 +1.2만</button>
+    <button class="q-chip" data-q='{"merchant":"병원 진료","amount":15000,"category":"의료·건강","card":"현대"}'>🏥 병원</button>
+    <button class="q-chip" data-q='{"merchant":"약국","amount":8000,"category":"의료·건강","card":"현대"}'>💊 약국</button>
+    <button class="q-chip" data-q='{"merchant":"쿠팡","amount":0,"category":"쿠팡·쇼핑","card":"롯데"}'>🛍️ 쿠팡</button>
+    <button class="q-chip income" data-q='{"merchant":"부수입(크몽/체험단)","amount":10000,"category":"수입·부수입","card":"현금·이체","type":"income"}'>💰 부수입 +</button>
+  </div>
+
+  <div class="toolbar">
+    <input class="search-input" id="searchInput" placeholder="가맹점·메모 검색...">
+    <select class="select-box" id="cardFilter">
+      <option value="ALL">수단 전체</option>
+      <option value="현대">현대카드</option>
+      <option value="롯데">롯데카드</option>
+      <option value="현금·이체">현금·이체</option>
+    </select>
+    <select class="select-box" id="catFilter">
+      <option value="ALL">카테고리 전체</option>
+      <option value="의료·건강">의료·건강</option>
+      <option value="쿠팡·쇼핑">쿠팡·쇼핑</option>
+      <option value="네이버페이">네이버페이</option>
+      <option value="패션·뷰티">패션·뷰티</option>
+      <option value="생활·차량">생활·차량</option>
+      <option value="식비·카페">식비·카페</option>
+      <option value="반려동물">반려동물</option>
+      <option value="카카오">카카오</option>
+      <option value="수입·부수입">수입·부수입</option>
+      <option value="기타">기타</option>
+    </select>
+  </div>
+
+  <div class="tx-list" id="txList"></div>
+</div>
+
+<div class="fab-bar">
+  <button class="btn btn-primary" id="addTxBtn">+ 내역 추가</button>
+  <button class="btn btn-ghost" id="exportCsvBtn">CSV 저장</button>
+  <a class="btn btn-ghost" href="prompt:이솔 가계부에서 수정한 내용 확인해 줘">피클에게 공유</a>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h3 id="modalTitle">내역 수정</h3>
+    <div class="seg">
+      <button type="button" id="segExpense" class="active">지출</button>
+      <button type="button" id="segIncome">수입</button>
+    </div>
+    <div class="field"><label>날짜</label><input type="date" id="fDate"></div>
+    <div class="field"><label>가맹점 / 내용</label><input type="text" id="fMerchant" placeholder="예: 스타벅스 수내점"></div>
+    <div class="field"><label>구매 품목 (뭐 샀는지)</label><input type="text" id="fItem" placeholder="예: 오메가3 + 치약, 미우 모래 등"></div>
+    <div class="field"><label>금액 (원)</label><input type="number" id="fAmount" placeholder="예: 15000"></div>
+    <div class="field">
+      <label>결제 수단</label>
+      <select id="fCard">
+        <option value="현대">현대카드</option>
+        <option value="롯데">롯데카드</option>
+        <option value="현금·이체">현금·이체</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>카테고리</label>
+      <select id="fCategory">
+        <option value="의료·건강">의료·건강</option>
+        <option value="쿠팡·쇼핑">쿠팡·쇼핑</option>
+        <option value="네이버페이">네이버페이</option>
+        <option value="패션·뷰티">패션·뷰티</option>
+        <option value="생활·차량">생활·차량</option>
+        <option value="식비·카페">식비·카페</option>
+        <option value="반려동물">반려동물</option>
+        <option value="카카오">카카오</option>
+        <option value="수입·부수입">수입·부수입</option>
+        <option value="기타">기타</option>
+        <option value="할인·차감">할인·차감</option>
+      </select>
+    </div>
+    <div class="field"><label>메모</label><input type="text" id="fNote" placeholder="예: 실손 청구 대상, 미우 간식 등"></div>
+    <div class="check-row"><input type="checkbox" id="fFixed"><label for="fFixed">고정비(구독·정기결제)로 표시</label></div>
+    <div class="check-row"><input type="checkbox" id="fApplyMerchant"><label for="fApplyMerchant">같은 가맹점 전체에 이 카테고리 자동 적용</label></div>
+    <div class="check-row"><input type="checkbox" id="fClaimDone"><label for="fClaimDone">실손 청구 완료 (의료·건강)</label></div>
+    <div class="check-row"><input type="checkbox" id="fExcluded"><label for="fExcluded">합계에서 제외</label></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="deleteBtn" style="color:var(--rose);display:none;">삭제</button>
+      <button class="btn btn-ghost" id="cancelBtn">취소</button>
+      <button class="btn btn-primary" id="saveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="budgetBackdrop">
+  <div class="modal">
+    <h3>월 예산 설정</h3>
+    <div class="field"><label>목표 월 지출 한도 (원)</label><input type="number" id="fBudget" placeholder="1500000"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="budgetCancel">취소</button>
+      <button class="btn btn-primary" id="budgetSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE_TX = [{"id": "tx_202611_001", "date": "2026-11-01", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 34550, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_002", "date": "2026-11-01", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 7580, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_003", "date": "2026-11-01", "card": "현대", "merchant": "롯데쇼핑㈜ 스코프(특/베/잠실)", "amount": 10600, "category": "패션·뷰티", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_004", "date": "2026-11-02", "card": "롯데", "merchant": "쿠팡(쿠페이)_쿠팡(쿠페이)", "amount": 47710, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_005", "date": "2026-11-04", "card": "롯데", "merchant": "쿠팡(쿠페이)_쿠팡(쿠페이)", "amount": 7410, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_006", "date": "2026-11-04", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 6430, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*) · 취소(승인 6,430원, 취소 -6,430원, 2026.11.04)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_007", "date": "2026-11-04", "card": "롯데", "merchant": "쿠팡(쿠페이) (승인취소)", "amount": -6430, "category": "쿠팡·쇼핑", "note": "취소 2026.11.04", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_008", "date": "2026-11-05", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 32250, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_009", "date": "2026-11-06", "card": "롯데", "merchant": "쿠팡(쿠페이)_쿠팡(쿠페이)", "amount": 6900, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_010", "date": "2026-11-07", "card": "현대", "merchant": "셀메드수내큰약국", "amount": 67000, "category": "패션·뷰티", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "비급여 미용"}, {"id": "tx_202611_011", "date": "2026-11-07", "card": "현대", "merchant": "네이버페이", "amount": 30900, "category": "네이버페이", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_012", "date": "2026-11-07", "card": "현대", "merchant": "다이소아성산업", "amount": 2000, "category": "생활·차량", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_013", "date": "2026-11-07", "card": "현대", "merchant": "성남농협수내역지점", "amount": 1380, "category": "생활·차량", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_014", "date": "2026-11-08", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 21390, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_015", "date": "2026-11-08", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 16900, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_016", "date": "2026-11-08", "card": "현대", "merchant": "네이버페이", "amount": 24500, "category": "네이버페이", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_017", "date": "2026-11-08", "card": "현대", "merchant": "이케아코리아", "amount": 1400, "category": "생활·차량", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_018", "date": "2026-11-08", "card": "현대", "merchant": "컴인워시", "amount": 1000, "category": "생활·차량", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_019", "date": "2026-11-11", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 3510, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_020", "date": "2026-11-11", "card": "현대", "merchant": "네이버파이낸셜(주) - 주식회사 놀유니버스", "amount": 30000, "category": "네이버페이", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_021", "date": "2026-11-11", "card": "현대", "merchant": "네이버페이", "amount": -30900, "category": "네이버페이", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_022", "date": "2026-11-12", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 33910, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*) · 취소(승인 33,910원, 취소 -2,940원, 2026.11.13)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_023", "date": "2026-11-12", "card": "롯데", "merchant": "쿠팡(쿠페이) (승인취소)", "amount": -2940, "category": "쿠팡·쇼핑", "note": "취소 2026.11.13", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_024", "date": "2026-11-13", "card": "현대", "merchant": "네이버페이", "amount": 30000, "category": "네이버페이", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_025", "date": "2026-11-15", "card": "현대", "merchant": "시크릿사우나", "amount": 14000, "category": "생활·차량", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_026", "date": "2026-11-17", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 15000, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_027", "date": "2026-11-17", "card": "현대", "merchant": "카카오 - 주식회사 카카오", "amount": 990, "category": "카카오", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_028", "date": "2026-11-18", "card": "롯데", "merchant": "쿠팡(쿠페이)_쿠팡(쿠페이)", "amount": 10300, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_029", "date": "2026-11-18", "card": "현대", "merchant": "네이버페이", "amount": 30000, "category": "네이버페이", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_030", "date": "2026-11-19", "card": "롯데", "merchant": "쿠팡(쿠페이)_쿠팡(쿠페이)", "amount": 5700, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*) · 취소(승인 5,700원, 취소 -5,700원, 2026.11.29)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_031", "date": "2026-11-19", "card": "롯데", "merchant": "쿠팡(쿠페이)_쿠팡(쿠페이) (승인취소)", "amount": -5700, "category": "쿠팡·쇼핑", "note": "취소 2026.11.29", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_032", "date": "2026-11-19", "card": "현대", "merchant": "더나인", "amount": 40000, "category": "패션·뷰티", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_033", "date": "2026-11-19", "card": "현대", "merchant": "수원더셀의원", "amount": 15000, "category": "패션·뷰티", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "비급여 미용"}, {"id": "tx_202611_034", "date": "2026-11-20", "card": "현대", "merchant": "메가온누리약국", "amount": 279000, "category": "의료·건강", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_035", "date": "2026-11-20", "card": "현대", "merchant": "카카오 - (주)안다르", "amount": 96200, "category": "패션·뷰티", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_036", "date": "2026-11-20", "card": "현대", "merchant": "카카오 - 주식회사 카카오", "amount": 3900, "category": "카카오", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_037", "date": "2026-11-20", "card": "현대", "merchant": "온누리상품권사용(청구할인)", "amount": 0, "category": "할인·차감", "note": "명세서(11/1~11/30) 본인 the Red (청구할인)", "excluded": true, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_038", "date": "2026-11-21", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 3200, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_039", "date": "2026-11-22", "card": "현대", "merchant": "네이버페이", "amount": 50000, "category": "네이버페이", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_040", "date": "2026-11-23", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 30730, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_041", "date": "2026-11-23", "card": "롯데", "merchant": "쿠팡(쿠페이)_쿠팡(쿠페이)", "amount": 6500, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_042", "date": "2026-11-24", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 27930, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_043", "date": "2026-11-24", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 19900, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_044", "date": "2026-11-25", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 18000, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_045", "date": "2026-11-27", "card": "롯데", "merchant": "쿠팡(쿠페이)_쿠팡(쿠페이)", "amount": 9500, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_046", "date": "2026-11-27", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 9400, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_047", "date": "2026-11-28", "card": "롯데", "merchant": "쿠팡(쿠페이)_쿠팡(쿠페이)", "amount": 20400, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_048", "date": "2026-11-28", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 7900, "category": "쿠팡·쇼핑", "note": "일시불 카드(1*3*)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_049", "date": "2026-11-28", "card": "현대", "merchant": "서현렌즈미", "amount": 55000, "category": "의료·건강", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_050", "date": "2026-11-28", "card": "현대", "merchant": "네이버페이", "amount": 20000, "category": "네이버페이", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_051", "date": "2026-11-28", "card": "현대", "merchant": "네이버플러스멤버십", "amount": 5900, "category": "네이버페이", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": true, "type": "expense", "claimDone": false}, {"id": "tx_202611_052", "date": "2026-11-29", "card": "현대", "merchant": "롯데프리미엄아울렛의왕점_주차장", "amount": 9000, "category": "생활·차량", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_053", "date": "2026-11-29", "card": "현대", "merchant": "롯데프리미엄아울렛의왕점_주차장", "amount": 8000, "category": "생활·차량", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_054", "date": "2026-11-30", "card": "현대", "merchant": "수내본정형외과의원", "amount": 102290, "category": "의료·건강", "note": "명세서(11/1~11/30) 본인 the Red", "excluded": false, "fixed": false, "type": "expense", "claimDone": true}, {"id": "tx_202612_001", "date": "2026-12-02", "card": "롯데", "merchant": "수내본정형외과의원", "amount": 66300, "category": "의료·건강", "note": "일시불 · 정형외과", "excluded": false, "fixed": false, "type": "expense", "claimDone": true}, {"id": "tx_202612_002", "date": "2026-12-02", "card": "롯데", "merchant": "대표인증_0_주식회사 뉴럴", "amount": 33780, "category": "기타", "note": "일시불 · PG_우대", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_003", "date": "2026-12-02", "card": "롯데", "merchant": "수원자생한방병원", "amount": 11000, "category": "의료·건강", "note": "일시불 · 한의원/한방병원", "excluded": false, "fixed": false, "type": "expense", "claimDone": true, "item": "디스크 CD 발급비 (실손 제외)"}, {"id": "tx_202612_004", "date": "2026-12-02", "card": "현대", "merchant": "셀메드수내큰약국", "amount": 4580, "category": "의료·건강", "note": "일시불 · 결제확정(청구 전)", "excluded": false, "fixed": false, "type": "expense", "claimDone": true}, {"id": "tx_202612_005", "date": "2026-12-03", "card": "현대", "merchant": "시크릿사우나", "amount": 14000, "category": "생활·차량", "note": "일시불 · 결제확정(청구 전)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_006", "date": "2026-12-04", "card": "롯데", "merchant": "수내본정형외과의원", "amount": 94900, "category": "의료·건강", "note": "일시불 · 정형외과", "excluded": false, "fixed": false, "type": "expense", "claimDone": true}, {"id": "tx_202612_007", "date": "2026-12-04", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 49600, "category": "쿠팡·쇼핑", "note": "일시불 · 간편결제(온라인)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_008", "date": "2026-12-04", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 5500, "category": "쿠팡·쇼핑", "note": "일시불 · PG(온라인)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_009", "date": "2026-12-04", "card": "현대", "merchant": "셀메드수내큰약국", "amount": 4080, "category": "의료·건강", "note": "일시불 · 결제확정(청구 전)", "excluded": false, "fixed": false, "type": "expense", "claimDone": true}, {"id": "tx_202612_010", "date": "2026-12-06", "card": "롯데", "merchant": "아성다이소_아성다이소", "amount": 32000, "category": "생활·차량", "note": "일시불 · PG(온라인)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_011", "date": "2026-12-06", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 12500, "category": "쿠팡·쇼핑", "note": "일시불 · PG(온라인)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_012", "date": "2026-12-07", "card": "롯데", "merchant": "수내본정형외과의원", "amount": 67100, "category": "의료·건강", "note": "일시불 · 정형외과", "excluded": false, "fixed": false, "type": "expense", "claimDone": true}, {"id": "tx_202612_013", "date": "2026-12-09", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 26000, "category": "쿠팡·쇼핑", "note": "일시불 · PG(온라인)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_014", "date": "2026-12-09", "card": "롯데", "merchant": "주식회사 시크릿사우나", "amount": 14000, "category": "생활·차량", "note": "일시불 · 사우나(목욕/찜질방)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_015", "date": "2026-12-09", "card": "현대", "merchant": "네이버파이낸셜(주) - 주식회사 놀유니버스 (승인취소)", "amount": -22400, "category": "네이버페이", "note": "거래취소(승인번호 00014257) · 결제확정", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_016", "date": "2026-12-11", "card": "롯데", "merchant": "쿠팡 로켓와우 월회비", "amount": 7890, "category": "구독·멤버십", "note": "정기결제 · 네이버페이 내 자산 대조 반영", "excluded": false, "fixed": true, "type": "expense", "claimDone": false}, {"id": "tx_202612_017", "date": "2026-12-02", "card": "현금·이체", "merchant": "성남사랑상품권", "amount": 276000, "category": "생활·차량", "note": "신한 주거래 우대통장 · 30만 원 8% 할인 충전 (지출 제외)", "excluded": true, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_018", "date": "2026-12-06", "card": "현금·이체", "merchant": "알리익스프레스 (ALIPAY CONNECT)", "amount": 8848, "category": "쿠팡·쇼핑", "note": "카카오페이 간편결제", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_019", "date": "2026-12-06", "card": "현금·이체", "merchant": "알리익스프레스 (ALIPAY CONNECT)", "amount": 11250, "category": "쿠팡·쇼핑", "note": "카카오페이 간편결제", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_020", "date": "2026-12-07", "card": "현금·이체", "merchant": "알리익스프레스 (ALIPAY CONNECT)", "amount": 58431, "category": "쿠팡·쇼핑", "note": "카카오페이 간편결제", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_021", "date": "2026-12-09", "card": "현금·이체", "merchant": "알리익스프레스 (ALIPAY CONNECT)", "amount": 34294, "category": "쿠팡·쇼핑", "note": "카카오페이 간편결제", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_022", "date": "2026-12-11", "card": "현금·이체", "merchant": "와디즈 주식회사", "amount": 63900, "category": "기타", "note": "토스 간편결제 · 울란지 바이브키 펀딩", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_023", "date": "2026-12-17", "card": "롯데", "merchant": "쿠팡(쿠페이)", "amount": 16753, "category": "쿠팡·쇼핑", "note": "롯데백화점 AVENUEL ORANGE 카드 · 할부 3/3", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_024", "date": "2026-12-01", "card": "현금·이체", "merchant": "메리츠화재 실손보험금", "amount": 78240, "category": "기타", "note": "메리츠송이솔 · 신한 주거래 우대통장 (의료 지출 상계 처리)", "excluded": true, "fixed": false, "type": "income", "claimDone": false}, {"id": "tx_202612_025", "date": "2026-12-03", "card": "현금·이체", "merchant": "메리츠화재 실손보험금", "amount": 880, "category": "기타", "note": "메리츠송이솔 · 신한 주거래 우대통장 (의료 지출 상계 처리)", "excluded": true, "fixed": false, "type": "income", "claimDone": false}, {"id": "tx_202612_026", "date": "2026-12-04", "card": "현금·이체", "merchant": "메리츠화재 실손보험금", "amount": 30000, "category": "기타", "note": "메리츠송이솔 · 신한 주거래 우대통장 (의료 지출 상계 처리)", "excluded": true, "fixed": false, "type": "income", "claimDone": false}, {"id": "tx_202612_027", "date": "2026-12-04", "card": "현금·이체", "merchant": "롯데카드환불", "amount": 4521, "category": "기타", "note": "신한 주거래 우대통장", "excluded": false, "fixed": false, "type": "income", "claimDone": false}, {"id": "tx_202612_028", "date": "2026-12-08", "card": "현금·이체", "merchant": "메리츠화재 실손보험금", "amount": 63184, "category": "기타", "note": "메리츠송이솔 · 신한 주거래 우대통장 (의료 지출 상계 처리)", "excluded": true, "fixed": false, "type": "income", "claimDone": false}, {"id": "tx_202612_029", "date": "2026-12-08", "card": "현금·이체", "merchant": "메리츠화재 실손보험금", "amount": 30000, "category": "기타", "note": "메리츠송이솔 · 신한 주거래 우대통장 (의료 지출 상계 처리)", "excluded": true, "fixed": false, "type": "income", "claimDone": false}, {"id": "tx_202612_030", "date": "2026-12-13", "card": "롯데", "merchant": "아마노코리아아마노코리아본사", "amount": 2000, "category": "생활·차량", "note": "웨딩여율리 주차비 · 일시불 12/13 14:56 · 디지로카 파리(4*0*) SMS 자동반영", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_031", "date": "2026-12-14", "card": "현대", "merchant": "쿠팡페이주식회사", "amount": 13920, "category": "식비·카페", "note": "로켓프레쉬 장보기 · 일시불 12/14 23:30 · 현대 the Red SMS 자동반영", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_032", "date": "2026-12-16", "card": "롯데", "merchant": "파리바게뜨 분당롯데점", "amount": 9900, "category": "식비·카페", "note": "일시불 12/16 18:08 · 디지로카 파리 4*0* (결제문자 자동반영)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "실키롤케이크"}, {"id": "tx_202612_033", "date": "2026-12-17", "card": "현대", "merchant": "주식회사카카오", "amount": 990, "category": "카카오", "note": "일시불 12/17 09:20 · 현대 the Red SMS 자동반영", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "톡서랍 플러스"}, {"id": "tx_202612_034", "date": "2026-12-17", "card": "현금·이체", "merchant": "카카오페이머니 송금 (강지* 마)", "amount": 10000, "category": "기타", "note": "카카오페이머니 → 농협8671 · 내 소비 스샷 반영", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_035", "date": "2026-12-17", "card": "현금·이체", "merchant": "카카오페이머니 받기 (꽃)", "amount": 28500, "category": "기타", "note": "카카오페이 거래내역확인서 · 12/17 18:01 받기 · 타인 입금(수입)", "excluded": false, "fixed": false, "type": "income", "claimDone": false}, {"id": "tx_202612_036", "date": "2026-12-28", "card": "롯데", "merchant": "롯데카드 디지로카 Paris 연회비", "amount": 20000, "category": "기타", "note": "12/28 출금 예정분(총 453,412원 중 연회비 · 실적 제외)", "excluded": false, "fixed": true, "type": "expense", "claimDone": false}, {"id": "tx_202611_055", "date": "2026-11-14", "card": "현금·이체", "merchant": "시프레 오 드 퍼퓸 10mL (6종 택1)", "amount": 35100, "category": "패션·뷰티", "note": "카카오페이머니 결제 · 거래내역확인서 반영", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_056", "date": "2026-11-15", "card": "현금·이체", "merchant": "카카오페이머니 송금 (*)", "amount": 15000, "category": "기타", "note": "카카오페이머니 타인 송금 · 거래내역확인서 반영", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202611_057", "date": "2026-11-30", "card": "현금·이체", "merchant": "메리츠화재 실손환급 차감 (11/30분)", "amount": -78240, "category": "의료·건강", "note": "카드 실적 유지 · 실손환급분 총지출에서만 차감", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_038", "date": "2026-12-08", "card": "현금·이체", "merchant": "메리츠화재 실손환급 차감", "amount": -124064, "category": "의료·건강", "note": "카드 실적 유지 · 12월 실손환급 4건 총지출에서만 차감", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_037", "date": "2026-12-18", "card": "롯데", "merchant": "알쥐에이치(rgh korea)", "amount": 49500, "category": "생활·차량", "note": "일시불 12/18 23:32 · 디지로카 파리 4*0* SMS 자동반영", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "워나던베이프 액상·공팟(추정)"}, {"id": "tx_202612_039", "date": "2026-12-19", "card": "롯데", "merchant": "쑥이사랑분당점", "amount": 50000, "category": "생활·차량", "note": "일시불 12/19 13:20 · 디지로카 파리 4*0* SMS 자동반영", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "쑥 효소찜질"}, {"id": "tx_202612_040", "date": "2026-12-19", "card": "롯데", "merchant": "꿀레(Couler)", "amount": 45600, "category": "식비·카페", "note": "일시불 12/19 13:48 · 디지로카 파리 4*0* SMS 자동반영", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "카페 코울러"}, {"id": "tx_202612_041", "date": "2026-12-19", "card": "롯데", "merchant": "판교메디킹덤약국", "amount": 1700, "category": "반려동물", "note": "미우 강아지풀 · 일시불 12/19 18:41 · 디지로카 파리 4*0* SMS 자동반영", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_042", "date": "2026-12-19", "card": "현금·이체", "merchant": "스큼바 종총", "amount": 30000, "category": "식비·카페", "note": "카카오페이 결제 · 스큼바 종총 참가비 (12/20 12:00 고끌림 언주역점)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "스큼바 종총 참가비"}, {"id": "tx_202612_043", "date": "2026-12-20", "card": "현대", "merchant": "주식회사카카오", "amount": 3900, "category": "카카오", "note": "일시불 · 현대 the Red (사용자 확인)", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "카톡 임티플"}, {"id": "tx_202612_044", "date": "2026-12-20", "card": "현대", "merchant": "GS25하우스빌", "amount": 9900, "category": "식비·카페", "note": "일시불 12/20 22:44 · 현대 the Red SMS 자동반영", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}, {"id": "tx_202612_045", "date": "2026-12-22", "card": "롯데", "merchant": "고향사랑기부금 · 위기브 광주 남구", "amount": 100000, "category": "기타", "note": "롯데카드(앱카드) · 전자납부번호 1227022661121330546 · 연말정산 10만 원 전액 세액공제 + 한우 등심 400g + Npay 2만 원 예정 / 카드사 실적 제외 가능성 있어 실적 미합산", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "perfExclude": true}, {"id": "tx_202612_046", "date": "2026-12-22", "card": "현대", "merchant": "쿠팡페이주식회사", "amount": 6600, "category": "반려동물", "note": "일시불 12/22 12:36 · 현대 the Red SMS 자동반영 · 페이북 쇼핑적립 경유 쿠팡 주문", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "미우 모이스트루 습식 간식 (참치/닭고기 80g×12개)"}, {"id": "tx_202612_047", "date": "2026-12-22", "card": "롯데", "merchant": "상아빛화실", "amount": 1900, "category": "생활·차량", "note": "일시불 12/22 19:32 · 디지로카 파리 4*0* SMS 자동반영 · 포포몬 상아빛화실 원데이클래스 체험단 캔버스값", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "원데이클래스 캔버스값"}, {"id": "tx_202612_048", "date": "2026-12-23", "card": "롯데", "merchant": "메가박스 강남지점", "amount": 24000, "category": "생활·차량", "note": "어벤져스: 둠스데이 (12/30 19:00 · H8, H9 · 성인 2명) · 일시불 12/23 08:36 SMS 자동반영 · 예매번호 9264-446-23823 · 문화의 날 12,000원×2", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "어벤져스: 둠스데이 (성인 2명)", "perfExclude": false}, {"id": "tx_202612_049", "date": "2026-12-23", "card": "롯데", "merchant": "네이버페이", "amount": 20000, "category": "패션·뷰티", "note": "디에고푸스 판교점 네일어베인 예약금 · 일시불 12/23 09:10 · 디지로카 파리 4*0* SMS 자동반영 · 네이버 예약 정원 17:00 · 온라인 간편결제 실적 제외", "excluded": false, "fixed": false, "type": "expense", "claimDone": false, "item": "디에고푸스 판교점 네일어베인 예약금", "perfExclude": false}, {"id": "tx_202612_050", "date": "2026-12-23", "card": "현금·이체", "merchant": "친구 더치페이 정산 (영화비)", "amount": -12000, "category": "생활·차량", "note": "메가박스 강남지점 어벤져스: 둠스데이 24,000원 중 친구 정산 12,000원 받음 · 카드 실적 유지 · 총지출에서만 차감", "excluded": false, "fixed": false, "type": "expense", "claimDone": false}];
+const OCT_TOTAL = 1403359;
+
+let currentMonth = "2026-12";
+let selectedDate = null;
+let editingId = null;
+let modalType = "expense";
+
+function getJSON(k, fb) {
+  try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; }
+}
+function getBudget() {
+  return parseInt(localStorage.getItem("monthly_budget") || "1500000", 10) || 1500000;
+}
+function allTransactions() {
+  const merged = BASE_TX.map(tx => {
+    const ov = getJSON("ov_" + tx.id, null);
+    const base = ov ? { ...tx, ...ov } : { ...tx };
+    const ruleCat = localStorage.getItem("mrule_" + base.merchant);
+    if (ruleCat && (!ov || !ov.manualCat)) base.category = ruleCat;
+    return base;
+  });
+  const custom = getJSON("custom_tx_list", []).map(tx => {
+    const ruleCat = localStorage.getItem("mrule_" + tx.merchant);
+    return ruleCat ? { ...tx, category: ruleCat } : tx;
+  });
+  return [...custom, ...merged].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function fmt(n) { return Number(n || 0).toLocaleString("ko-KR") + "원"; }
+function shortWon(n) {
+  const sign = n < 0 ? "-" : "";
+  const a = Math.abs(n);
+  if (a >= 10000) return sign + (a / 10000).toFixed(a % 10000 === 0 ? 0 : 1) + "만";
+  if (a >= 1000) return sign + Math.round(a / 1000) + "천";
+  return sign + String(a);
+}
+
+function renderCalendar(monthRows) {
+  const calSec = document.getElementById("calSection");
+  if (currentMonth === "ALL") { calSec.style.display = "none"; return; }
+  calSec.style.display = "block";
+  const [y, m] = currentMonth.split("-").map(Number);
+  const firstDow = new Date(y, m - 1, 1).getDay();
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const daySums = {};
+  monthRows.forEach(tx => {
+    if (tx.excluded || tx.type === "income") return;
+    const d = parseInt(tx.date.slice(8, 10), 10);
+    daySums[d] = (daySums[d] || 0) + tx.amount;
+  });
+
+  const grid = document.getElementById("calGrid");
+  grid.innerHTML = "";
+  ["일","월","화","수","목","금","토"].forEach(w => {
+    const el = document.createElement("div");
+    el.className = "cal-dow";
+    el.textContent = w;
+    grid.appendChild(el);
+  });
+  for (let i = 0; i < firstDow; i++) {
+    const e = document.createElement("div");
+    e.className = "cal-cell empty";
+    grid.appendChild(e);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const sum = daySums[d] || 0;
+    const cell = document.createElement("div");
+    cell.className = "cal-cell" + (sum ? " has-tx" : "") + (selectedDate === iso ? " selected" : "");
+    cell.innerHTML = `<span class="cal-day">${d}</span>` + (sum ? `<span class="cal-sum">${shortWon(sum)}</span>` : "");
+    cell.addEventListener("click", () => {
+      selectedDate = (selectedDate === iso) ? null : iso;
+      if (selectedDate) {
+        document.getElementById("catFilter").value = "ALL";
+        document.getElementById("cardFilter").value = "ALL";
+      }
+      render();
+    });
+    grid.appendChild(cell);
+  }
+  document.getElementById("clearDateBtn").style.display = selectedDate ? "inline-block" : "none";
+}
+
+function render() {
+  const hideOnnuri = document.getElementById("onnuriToggle").checked;
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const cFilter = document.getElementById("cardFilter").value;
+  const catFilter = document.getElementById("catFilter").value;
+
+  const all = allTransactions();
+  const monthRows = all.filter(tx => {
+    if (currentMonth !== "ALL" && !tx.date.startsWith(currentMonth)) return false;
+    if (hideOnnuri && tx.merchant.includes("메가온누리약국")) return false;
+    return true;
+  });
+
+  document.getElementById("onnuriRow").style.display = (currentMonth === "2026-11" || currentMonth === "ALL") ? "flex" : "none";
+
+  let expTotal = 0, incTotal = 0, hd = 0, lt = 0, other = 0, fixedSum = 0, varSum = 0;
+  let unclaimedMed = 0;
+  const catMap = {};
+
+  monthRows.forEach(tx => {
+    if (tx.excluded) return;
+    if (tx.type === "income") { incTotal += tx.amount; return; }
+    expTotal += tx.amount;
+    if (tx.card === "현대") hd += tx.amount;
+    else if (tx.card === "롯데") lt += tx.amount;
+    else other += tx.amount;
+    if (tx.fixed) fixedSum += tx.amount; else varSum += tx.amount;
+    catMap[tx.category] = (catMap[tx.category] || 0) + tx.amount;
+    if (tx.category === "의료·건강" && tx.amount > 0 && !tx.claimDone) unclaimedMed += tx.amount;
+  });
+
+  document.getElementById("heroLabel").textContent = currentMonth === "ALL" ? "전체 기간 총 지출" : currentMonth.replace("-", "년 ") + "월 총 지출";
+  document.getElementById("heroTotal").textContent = fmt(expTotal);
+  document.getElementById("statHd").textContent = fmt(hd);
+  document.getElementById("statLt").textContent = fmt(lt);
+  document.getElementById("statOther").textContent = fmt(other);
+  document.getElementById("statInc").textContent = incTotal ? "+" + fmt(incTotal) : fmt(incTotal - expTotal);
+  document.getElementById("fixedVarText").textContent = `고정 ${shortWon(fixedSum)} · 변동 ${shortWon(varSum)}`;
+
+  const topBadge = document.getElementById("topBadge");
+  if (currentMonth === "2026-11") {
+    const diff = expTotal - OCT_TOTAL;
+    const pct = ((diff / OCT_TOTAL) * 100).toFixed(1);
+    topBadge.className = "delta" + (diff > 0 ? " up" : "");
+    topBadge.textContent = `10월 대비 ${diff > 0 ? "+" : ""}${fmt(diff)} (${diff > 0 ? "+" : ""}${pct}%)`;
+  } else if (currentMonth === "2026-12") {
+    const daysElapsed = Math.max(1, new Date().getDate());
+    const est = Math.round((varSum / daysElapsed) * 31) + fixedSum;
+    topBadge.className = "delta forecast";
+    topBadge.textContent = `월말 예상 약 ${fmt(est)}`;
+  } else {
+    topBadge.className = "delta forecast";
+    topBadge.textContent = `순수지 ${fmt(incTotal - expTotal)}`;
+  }
+
+  const budget = getBudget();
+  const pctBudget = Math.min(100, Math.round((expTotal / budget) * 100));
+  document.getElementById("budgetText").textContent = `월 예산 ${fmt(budget)} (${pctBudget}% 사용)`;
+  document.getElementById("budgetFill").style.width = pctBudget + "%";
+
+  const lotteWrap = document.getElementById("lottePerfWrap");
+  if (currentMonth === "ALL" || currentMonth === "2026-11") {
+    lotteWrap.style.display = "none";
+  } else {
+    lotteWrap.style.display = "block";
+    let ltEligible = 0, ltExcluded = 0;
+    monthRows.forEach(tx => {
+      if (tx.excluded || tx.type === "income" || tx.card !== "롯데") return;
+      if (tx.perfExclude) return; // 기부금 등 카드 실적에서 빠지는 항목은 Paris 실적에서 제외
+      const n = (tx.note || "").toLowerCase();
+      if (n.includes("avenuel") || n.includes("에비뉴엘") || n.includes("1*3*")) return;
+      const m = (tx.merchant || "").toLowerCase();
+      if (m.includes("연회비")) return;
+      // 쿠팡 로켓와우 월회비는 디지로카 Paris 실적에 포함(실적 제외는 일반 쿠팡·쿠페이·네이버페이 결제만)
+      const isRocketWowFee = m.includes("로켓와우") || m.includes("월회비");
+      const isPerfExcl = !isRocketWowFee && (m.includes("쿠팡") || m.includes("쿠페이") || m.includes("네이버페이") || m.includes("네이버파이낸셜"));
+      if (isPerfExcl) ltExcluded += tx.amount;
+      else ltEligible += tx.amount;
+    });
+    const ltTarget = 500000;
+    const ltPct = Math.min(100, Math.round((ltEligible / ltTarget) * 100));
+    const ltRemain = Math.max(0, ltTarget - ltEligible);
+    const ltFill = document.getElementById("lottePerfFill");
+    ltFill.style.width = ltPct + "%";
+    ltFill.style.background = ltEligible >= ltTarget ? "var(--green)" : "var(--blue)";
+    document.getElementById("lottePerfText").textContent = `${fmt(ltEligible)} (${ltPct}%)`;
+    document.getElementById("lottePerfSub").textContent = ltEligible >= ltTarget
+      ? `✅ 50만 달성! 일반 결제는 현대카드로 (쿠팡·네페 제외 ${fmt(ltExcluded)})`
+      : `${fmt(ltRemain)} 남음 · 쿠팡·네페 제외 ${fmt(ltExcluded)}`;
+  }
+
+  const claimBanner = document.getElementById("claimBanner");
+  if (unclaimedMed > 0) {
+    claimBanner.style.display = "flex";
+    document.getElementById("claimBannerText").textContent = `🏥 실손 미청구 병원·약국 합계 ${fmt(unclaimedMed)}`;
+  } else {
+    claimBanner.style.display = "none";
+  }
+
+  const catList = document.getElementById("catList");
+  catList.innerHTML = "";
+  const sortedCats = Object.entries(catMap).filter(([,v]) => v > 0).sort((a,b) => b[1] - a[1]);
+  const maxCat = sortedCats[0]?.[1] || 1;
+  sortedCats.slice(0, 6).forEach(([name, amt]) => {
+    const row = document.createElement("div");
+    row.className = "cat-row";
+    row.innerHTML = `<div class="cat-name">${name}</div><div class="cat-track"><div class="cat-fill" style="width:${Math.round(amt/maxCat*100)}%"></div></div><div class="cat-amt mono">${fmt(amt)}</div>`;
+    catList.appendChild(row);
+  });
+  if (!sortedCats.length) catList.innerHTML = '<div style="font-size:12px;color:var(--muted);">지출 내역이 없어요.</div>';
+
+  renderCalendar(monthRows);
+
+  const filtered = monthRows.filter(tx => {
+    if (selectedDate && tx.date !== selectedDate) return false;
+    if (cFilter !== "ALL" && tx.card !== cFilter) return false;
+    if (catFilter !== "ALL" && tx.category !== catFilter) return false;
+    if (q && !tx.merchant.toLowerCase().includes(q) && !(tx.item || "").toLowerCase().includes(q) && !(tx.note || "").toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const listEl = document.getElementById("txList");
+  listEl.innerHTML = "";
+  filtered.forEach(tx => {
+    const item = document.createElement("div");
+    item.className = "tx-item" + (tx.excluded ? " excluded" : "");
+    const cardClass = tx.card === "현대" ? "hd" : (tx.card === "롯데" ? "lt" : "cash");
+    const isMed = tx.category === "의료·건강" && tx.amount > 0;
+    const isCoupangOrShop = tx.category === "쿠팡·쇼핑" || tx.merchant.includes("쿠팡") || tx.merchant.includes("쿠페이") || tx.merchant.includes("알리");
+    item.innerHTML = `
+      <div class="tx-left">
+        <div class="tx-merchant">${tx.merchant}</div>
+        ${tx.item ? `<div class="tx-item-sub">🛍️ ${tx.item}</div>` : ''}
+        <div class="tx-meta">
+          <span class="mono">${tx.date.slice(5)}</span>
+          <span class="badge ${cardClass}">${tx.card}</span>
+          <span class="badge">${tx.category}</span>
+          ${tx.fixed ? '<span class="badge fixed">고정비</span>' : ''}
+          ${isMed ? `<button type="button" class="claim-pill ${tx.claimDone ? 'done' : ''}">${tx.claimDone ? '실손완료' : '미청구'}</button>` : ''}
+          ${isCoupangOrShop && !tx.item ? `<button type="button" class="item-pill">+ 품목 적기</button>` : ''}
+        </div>
+      </div>
+      <div class="tx-right">
+        <div class="tx-amt mono ${tx.type === 'income' ? 'income' : (tx.amount < 0 ? 'minus' : '')}">${tx.type === 'income' ? '+' : ''}${fmt(tx.amount)}</div>
+        ${tx.note && !tx.note.startsWith("명세서(") && !tx.note.startsWith("일시불") ? `<div class="tx-note-preview">${tx.note}</div>` : ""}
+      </div>
+    `;
+    const claimBtn = item.querySelector(".claim-pill");
+    if (claimBtn) {
+      claimBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleClaim(tx); });
+    }
+    const itemBtn = item.querySelector(".item-pill");
+    if (itemBtn) {
+      itemBtn.addEventListener("click", (e) => { e.stopPropagation(); openEdit(tx, true); });
+    }
+    item.addEventListener("click", () => openEdit(tx, false));
+    listEl.appendChild(item);
+  });
+  if (!filtered.length) listEl.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);font-size:13px;">조건에 맞는 내역이 없어요.</div>';
+}
+
+function toggleClaim(tx) {
+  const next = !tx.claimDone;
+  if (tx.id.startsWith("custom_")) {
+    const list = getJSON("custom_tx_list", []).map(x => x.id === tx.id ? { ...x, claimDone: next } : x);
+    localStorage.setItem("custom_tx_list", JSON.stringify(list));
+  } else {
+    const ov = getJSON("ov_" + tx.id, { ...tx });
+    ov.claimDone = next;
+    localStorage.setItem("ov_" + tx.id, JSON.stringify(ov));
+  }
+  render();
+}
+
+function setModalType(t) {
+  modalType = t;
+  document.getElementById("segExpense").classList.toggle("active", t === "expense");
+  document.getElementById("segIncome").classList.toggle("active", t === "income");
+}
+document.getElementById("segExpense").addEventListener("click", () => setModalType("expense"));
+document.getElementById("segIncome").addEventListener("click", () => setModalType("income"));
+
+function openEdit(tx, focusItem) {
+  editingId = tx.id;
+  setModalType(tx.type || "expense");
+  document.getElementById("modalTitle").textContent = "내역 수정";
+  document.getElementById("fDate").value = tx.date;
+  document.getElementById("fMerchant").value = tx.merchant;
+  document.getElementById("fItem").value = tx.item || "";
+  document.getElementById("fAmount").value = tx.amount;
+  document.getElementById("fCard").value = tx.card;
+  document.getElementById("fCategory").value = tx.category;
+  document.getElementById("fNote").value = tx.note || "";
+  document.getElementById("fFixed").checked = !!tx.fixed;
+  document.getElementById("fApplyMerchant").checked = false;
+  document.getElementById("fClaimDone").checked = !!tx.claimDone;
+  document.getElementById("fExcluded").checked = !!tx.excluded;
+  document.getElementById("deleteBtn").style.display = tx.id.startsWith("custom_") ? "inline-flex" : "none";
+  document.getElementById("modalBackdrop").classList.add("open");
+  if (focusItem) setTimeout(() => document.getElementById("fItem").focus(), 80);
+}
+
+function openNew(preset) {
+  editingId = null;
+  setModalType(preset?.type || "expense");
+  document.getElementById("modalTitle").textContent = modalType === "income" ? "새 수입 추가" : "새 지출 추가";
+  document.getElementById("fDate").value = selectedDate || "2026-12-10";
+  document.getElementById("fMerchant").value = preset?.merchant || "";
+  document.getElementById("fItem").value = preset?.item || "";
+  document.getElementById("fAmount").value = preset?.amount ? preset.amount : "";
+  document.getElementById("fCard").value = preset?.card || "현금·이체";
+  document.getElementById("fCategory").value = preset?.category || "식비·카페";
+  document.getElementById("fNote").value = "";
+  document.getElementById("fFixed").checked = false;
+  document.getElementById("fApplyMerchant").checked = false;
+  document.getElementById("fClaimDone").checked = false;
+  document.getElementById("fExcluded").checked = false;
+  document.getElementById("deleteBtn").style.display = "none";
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+
+document.getElementById("addTxBtn").addEventListener("click", () => openNew(null));
+document.querySelectorAll(".q-chip").forEach(ch => {
+  ch.addEventListener("click", () => openNew(JSON.parse(ch.dataset.q)));
+});
+document.getElementById("cancelBtn").addEventListener("click", () => {
+  document.getElementById("modalBackdrop").classList.remove("open");
+});
+
+document.getElementById("saveBtn").addEventListener("click", () => {
+  const merchant = document.getElementById("fMerchant").value.trim() || "기타 내역";
+  const category = document.getElementById("fCategory").value;
+  const obj = {
+    type: modalType,
+    date: document.getElementById("fDate").value || "2026-12-10",
+    merchant,
+    item: document.getElementById("fItem").value.trim(),
+    amount: parseInt(document.getElementById("fAmount").value || "0", 10),
+    card: document.getElementById("fCard").value,
+    category,
+    note: document.getElementById("fNote").value.trim(),
+    fixed: document.getElementById("fFixed").checked,
+    claimDone: document.getElementById("fClaimDone").checked,
+    excluded: document.getElementById("fExcluded").checked,
+    manualCat: true
+  };
+  if (document.getElementById("fApplyMerchant").checked) {
+    localStorage.setItem("mrule_" + merchant, category);
+  }
+  if (!editingId) {
+    const list = getJSON("custom_tx_list", []);
+    list.unshift({ id: "custom_" + Date.now(), ...obj });
+    localStorage.setItem("custom_tx_list", JSON.stringify(list));
+  } else if (editingId.startsWith("custom_")) {
+    const list = getJSON("custom_tx_list", []).map(x => x.id === editingId ? { ...x, ...obj } : x);
+    localStorage.setItem("custom_tx_list", JSON.stringify(list));
+  } else {
+    localStorage.setItem("ov_" + editingId, JSON.stringify(obj));
+  }
+  document.getElementById("modalBackdrop").classList.remove("open");
+  render();
+});
+
+document.getElementById("deleteBtn").addEventListener("click", () => {
+  if (editingId && editingId.startsWith("custom_")) {
+    const list = getJSON("custom_tx_list", []).filter(x => x.id !== editingId);
+    localStorage.setItem("custom_tx_list", JSON.stringify(list));
+  }
+  document.getElementById("modalBackdrop").classList.remove("open");
+  render();
+});
+
+document.getElementById("editBudgetBtn").addEventListener("click", () => {
+  document.getElementById("fBudget").value = getBudget();
+  document.getElementById("budgetBackdrop").classList.add("open");
+});
+document.getElementById("budgetCancel").addEventListener("click", () => {
+  document.getElementById("budgetBackdrop").classList.remove("open");
+});
+document.getElementById("budgetSave").addEventListener("click", () => {
+  const v = parseInt(document.getElementById("fBudget").value || "1500000", 10);
+  if (v > 0) localStorage.setItem("monthly_budget", String(v));
+  document.getElementById("budgetBackdrop").classList.remove("open");
+  render();
+});
+
+function filterToMedical() {
+  selectedDate = null;
+  document.getElementById("cardFilter").value = "ALL";
+  document.getElementById("searchInput").value = "";
+  document.getElementById("catFilter").value = "의료·건강";
+  render();
+  document.getElementById("txList").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+document.getElementById("filterClaimBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  filterToMedical();
+});
+
+document.getElementById("allClaimDoneBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const all = allTransactions();
+  const targetIds = [];
+  all.forEach(tx => {
+    if (tx.category === "의료·건강" && tx.amount > 0 && !tx.claimDone && !tx.excluded) {
+      if (currentMonth === "ALL" || tx.date.startsWith(currentMonth)) {
+        targetIds.push(tx.id);
+      }
+    }
+  });
+  if (!targetIds.length) return;
+  targetIds.forEach(id => {
+    if (id.startsWith("custom_")) {
+      const list = getJSON("custom_tx_list", []).map(x => x.id === id ? { ...x, claimDone: true } : x);
+      localStorage.setItem("custom_tx_list", JSON.stringify(list));
+    } else {
+      const base = BASE_TX.find(x => x.id === id) || {};
+      const ov = getJSON("ov_" + id, { ...base });
+      ov.claimDone = true;
+      localStorage.setItem("ov_" + id, JSON.stringify(ov));
+    }
+  });
+  render();
+});
+
+document.getElementById("claimBanner").addEventListener("click", () => {
+  filterToMedical();
+});
+document.getElementById("clearDateBtn").addEventListener("click", () => {
+  selectedDate = null;
+  render();
+});
+
+document.getElementById("exportCsvBtn").addEventListener("click", () => {
+  const rows = allTransactions();
+  const header = "구분,이용일,카드,가맹점,구매품목,카테고리,고정비,금액(원),실손완료,제외여부,메모\n";
+  const body = rows.map(r => [r.type === "income" ? "수입" : "지출", r.date, r.card, r.merchant, r.item || "", r.category, r.fixed ? "Y" : "N", r.amount, r.claimDone ? "Y" : "N", r.excluded ? "Y" : "N", r.note || ""]
+    .map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
+  const blob = new Blob(["\ufeff" + header + body], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "이솔_가계부.csv";
+  a.click();
+});
+
+document.querySelectorAll(".pill").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".pill").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentMonth = btn.dataset.month;
+    selectedDate = null;
+    render();
+  });
+});
+
+["onnuriToggle", "searchInput", "cardFilter", "catFilter"].forEach(id => {
+  document.getElementById(id).addEventListener("input", render);
+  document.getElementById(id).addEventListener("change", render);
+});
+
+render();
+</script>
+</body>
+</html>
