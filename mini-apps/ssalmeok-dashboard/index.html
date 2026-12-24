@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>쌀먹 대시보드</title>
+<style>
+  :root{
+    --bg:#faf7f6; --card:#ffffff; --subcard:#f6f1ef; --line:#ece3e0; --ink:#241c1b; --muted:#7b6b68;
+    --rose:#b76e79; --rose-bg:#f7eaec; --rose-ink:#7f3f4a;
+    --ok:#2e7d5b; --ok-bg:#e7f4ee; --wait:#9c6515; --wait-bg:#fbf1df;
+    --bar:#e9d6d9; --bar-today:#2e7d5b;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#171313; --card:#211b1b; --subcard:#2a2222; --line:#332929; --ink:#f5efee; --muted:#a89693;
+      --rose:#d48c97; --rose-bg:#332225; --rose-ink:#f0b8c0;
+      --ok:#64c196; --ok-bg:#1c3329; --wait:#e6ad55; --wait-bg:#332817;
+      --bar:#3d2d30; --bar-today:#64c196;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:16px 14px calc(88px + env(safe-area-inset-bottom))}
+  .hdr{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;gap:8px}
+  .hdr h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-0.02em}
+  .hdr .sub{font-size:11.5px;color:var(--muted)}
+  .kpi-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .kpi .lbl{font-size:11px;color:var(--muted);margin-bottom:3px}
+  .kpi .val{font-family:"JetBrains Mono",Pretendard,monospace;font-size:21px;font-weight:700}
+  .kpi .hint{font-size:11px;color:var(--rose);margin-top:2px}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tab{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 13px;font-size:12px;font-weight:600;cursor:pointer}
+  .tab.active{background:var(--ink);border-color:var(--ink);color:var(--card)}
+  .panel{display:none}
+  .panel.active{display:block}
+  .p-card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 13px;margin-bottom:8px}
+  .p-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .p-name{font-size:14px;font-weight:700}
+  .p-right{display:flex;align-items:center;gap:7px}
+  .p-pts{font-family:"JetBrains Mono",Pretendard,monospace;font-size:14px;font-weight:700}
+  .p-sep{color:var(--muted);font-weight:500;margin:0 2px}
+  .p-min{color:#d9383a;font-weight:700}
+  @media (prefers-color-scheme:dark){.p-min{color:#ff6b6b}}
+  .badge{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px}
+  .b-ok{background:var(--ok-bg);color:var(--ok)}
+  .b-hot{background:var(--rose-bg);color:var(--rose-ink)}
+  .b-stop{background:#fdecea;color:#b42318}
+  .p-line{font-size:12px;color:var(--muted);margin-top:5px}
+  .p-foot{display:flex;align-items:center;gap:7px;margin-top:8px}
+  .ref-input{flex:1;min-width:0;border:1px solid var(--line);background:var(--subcard);color:var(--ink);border-radius:8px;padding:5px 9px;font-size:11.5px;font-family:inherit}
+  .go-btn{flex:0 0 auto;font-size:11.5px;color:var(--rose-ink);font-weight:600;text-decoration:none;background:var(--rose-bg);padding:5px 10px;border-radius:8px}
+  .todo-item{display:flex;align-items:flex-start;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 12px;margin-bottom:7px;cursor:pointer}
+  .todo-item input{margin-top:2px;width:16px;height:16px;accent-color:var(--rose);flex:0 0 auto}
+  .todo-item.done .todo-txt{text-decoration:line-through;color:var(--muted)}
+  .todo-txt{font-size:13px;font-weight:600}
+  .memo-box{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 12px;margin-top:8px}
+  .memo-box label{display:block;font-size:11.5px;font-weight:600;margin-bottom:5px;color:var(--muted)}
+  .memo-box textarea{width:100%;min-height:84px;border:1px solid var(--line);background:var(--subcard);color:var(--ink);border-radius:9px;padding:8px;font-size:12.5px;font-family:inherit;resize:vertical}
+  .bottom-bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+  .btn{width:100%;max-width:732px;text-align:center;padding:11px 14px;border-radius:11px;font-size:13px;font-weight:600;text-decoration:none;background:var(--rose);color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hdr">
+    <h1>💰 쌀먹 대시보드</h1>
+    <div class="sub">12/24 11:15 기준 · 라쿠텐 6,368P(만 원 지급 대기 · 남은 설문 1건) · 엠브레인 3,070P · 티패널 2,600P (키위서베이 제외) · 지그재그 리워드 2,004원(2027-02-20 정산 예정)</div>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi"><div class="lbl">보유 적립금</div><div class="val">13,198P</div><div class="hint">라쿠텐 6,368(네페 1만 대기) · 엠브레인 3,070 · 인바이트 1,000원(앱 전용·합계 제외) · 스마트 1,160 · 티패널 2,600</div></div>
+    <div class="kpi"><div class="lbl">정산 예정 리워드</div><div class="val">2,004원</div><div class="hint">지그재그 공유 리워드 · 2027-02-20 정산 예정 · 방문 21회 · 주문 1회 · 주문금액 28,620원 (리포트 2,003원)</div></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="panels">설문 패널</button>
+    <button class="tab" data-tab="todos">할 일 & 메모</button>
+  </nav>
+
+  <section id="tab-panels" class="panel active">
+    <div class="p-card">
+      <div class="p-top"><div class="p-name">라쿠텐 인사이트</div><div class="p-right"><span class="p-pts">6,368P<span class="p-sep">/</span><span class="p-min">5,000P</span></span><span class="badge b-ok">교환가능</span></div></div>
+      <div class="p-line">남은 설문 1건(일상에 관한 조사 · 1분 · 최대 30P) · 2026/12/17 AI·자동화 부정 응답 금지 공지 게시 중 · 5,000P 초과 달성 · 12/16·12/13 네페 각 5,000원 지급 대기</div>
+      <div class="p-foot">
+        <input class="ref-input" data-ref="rakuten" placeholder="추천코드" value="1개월 활동 후">
+        <a class="go-btn" href="https://member.insight.rakuten.kr">열기 ↗</a>
+      </div>
+    </div>
+    <div class="p-card">
+      <div class="p-top"><div class="p-name">엠브레인 패널파워</div><div class="p-right"><span class="p-pts">3,070원<span class="p-sep">/</span><span class="p-min">5,000원</span></span><span class="badge b-hot">목표5천</span></div></div>
+      <div class="p-line">네이버페이 5,000원 교환 목표 (1,930원 남음 · 앱 전용)</div>
+      <div class="p-foot">
+        <input class="ref-input" data-ref="embrain" placeholder="추천코드" value="ttobukki94">
+        <a class="go-btn" href="https://www.panel.co.kr">열기 ↗</a>
+      </div>
+    </div>
+    <div class="p-card">
+      <div class="p-top"><div class="p-name">티패널</div><div class="p-right"><span class="p-pts">2,600P<span class="p-sep">/</span><span class="p-min">5,000원</span></span><span class="badge b-hot">직접</span></div></div>
+      <div class="p-line">현금 5,000원·기프티콘 3,000원 · AI 금지 약관 (~1/7 프로파일 +2,000원)</div>
+      <div class="p-foot">
+        <input class="ref-input" data-ref="tpanel" placeholder="추천코드" value="68E9206F">
+        <a class="go-btn" href="https://www.tpanel.kr">열기 ↗</a>
+      </div>
+    </div>
+    <div class="p-card">
+      <div class="p-top"><div class="p-name">스마트패널</div><div class="p-right"><span class="p-pts">1,160P<span class="p-sep">/</span><span class="p-min">5,000P</span></span><span class="badge b-ok">유지</span></div></div>
+      <div class="p-line">웰컴미션 1단계 완료 · 아이디 ttobukki (환급 5,000P)</div>
+      <div class="p-foot">
+        <input class="ref-input" data-ref="smartpanel" placeholder="추천코드" value="ttobukki">
+        <a class="go-btn" href="https://new.smartpanel.kr">열기 ↗</a>
+      </div>
+    </div>
+    <div class="p-card">
+      <div class="p-top"><div class="p-name">인바이트</div><div class="p-right"><span class="p-pts">1,000원<span class="p-sep">/</span><span class="p-min">5,000원</span></span><span class="badge b-ok">앱 전용</span></div></div>
+      <div class="p-line">적립금 1,000원 · 설문 목록은 앱 전용 안내(웹 미표시) · 12/14 네이버페이 포인트 6,000원 즉시 수령 완료</div>
+      <div class="p-foot">
+        <input class="ref-input" data-ref="invight" placeholder="추천코드" value="ttobukki">
+        <a class="go-btn" href="https://www.esurvey.kr/member/">열기 ↗</a>
+      </div>
+    </div>
+    <div class="p-card">
+      <div class="p-top"><div class="p-name">라임 (L.IME)</div><div class="p-right"><span class="p-pts">가입완료<span class="p-sep">/</span><span class="p-min">100P(네페)</span></span><span class="badge b-ok">연동OK</span></div></div>
+      <div class="p-line">롯데 L.POINT 통합 (100P부터 네이버페이 1:1 전환)</div>
+      <div class="p-foot">
+        <input class="ref-input" data-ref="lime" placeholder="추천코드" value="L.POINT 통합">
+        <a class="go-btn" href="https://www.lime-in.co.kr/app/main/RWMA100100.do">열기 ↗</a>
+      </div>
+    </div>
+    <div class="p-card">
+      <div class="p-top"><div class="p-name">H.Point</div><div class="p-right"><span class="p-pts">가입완료<span class="p-sep">/</span><span class="p-min">100P(사용)</span></span><span class="badge b-ok">연동OK</span></div></div>
+      <div class="p-line">현대백화점·제휴처 100P 단위 사용 (ttobukki)</div>
+      <div class="p-foot">
+        <input class="ref-input" data-ref="hpoint" placeholder="추천코드" value="공식 앱/웹">
+        <a class="go-btn" href="https://www.h-point.co.kr/benefit/evntList.nhd">열기 ↗</a>
+      </div>
+    </div>
+  </section>
+  <section id="tab-todos" class="panel"></section>
+</div>
+
+<div class="bottom-bar">
+  <a class="btn" href="prompt:쌀먹 대시보드 최신 현황 반영해 줘.">현황 새로고침</a>
+</div>
+
+<script>
+const PANELS = [
+  { id: "rakuten", name: "라쿠텐 인사이트", pts: "6,368P", tag: "교환가능", cls: "b-ok", line: "남은 설문 1건(일상에 관한 조사 · 1분 · 최대 30P · 솔님 직접 응답) · 2026/12/17 AI·자동화 부정 응답 금지 공지 게시 중 · 5,000P 초과 달성 · 12/16·12/13 네페 각 5,000원 대기", ref: "1개월 활동 후", url: "https://member.insight.rakuten.kr" },
+  { id: "embrain", name: "엠브레인 패널파워", pts: "3,070P", tag: "목표5천", cls: "b-hot", line: "네이버페이 5,000원 교환 목표 (1,930원 남음 · 앱 전용)", ref: "ttobukki94", url: "https://www.panel.co.kr" },
+  { id: "tpanel", name: "티패널", pts: "2,600P", tag: "직접", cls: "b-hot", line: "AI 금지 약관 · 솔님 직접 (~1/7 프로파일 +2,000원)", ref: "68E9206F", url: "https://www.tpanel.kr" },
+  { id: "lime", name: "라임 (L.IME)", pts: "가입완료", tag: "연동OK", cls: "b-ok", line: "롯데 L.POINT 통합 (ttobukki@naver.com) · WELCOME 설문 +300P 확인", ref: "L.POINT 통합", url: "https://www.lime-in.co.kr/app/main/RWMA100100.do" },
+  { id: "hpoint", name: "H.Point", pts: "가입완료", tag: "연동OK", cls: "b-ok", line: "현대백화점 포인트 (ttobukki) · 출석·퀴즈·포인트 적립", ref: "공식 앱/웹", url: "https://www.h-point.co.kr/benefit/evntList.nhd" },
+  { id: "invight", name: "인바이트", pts: "1,000원", tag: "앱 전용", cls: "b-ok", line: "적립금 1,000원 · 설문 목록은 앱 전용 안내(웹 미표시) · 12/14 네이버페이 포인트 6,000원 즉시 수령 완료", ref: "ttobukki", url: "https://www.esurvey.kr/member/" }
+];
+
+const TODOS = [
+  { id: "rakuten_3surveys", txt: "라쿠텐 설문 1건 솔님 직접 응답 (일상에 관한 조사 · 1분 · 최대 30P · AI·자동화 부정 응답 금지 공지)" },
+  { id: "heypoll_npay", txt: "헤이폴 300P → 네이버페이 전환 완료 (12/9)" },
+  { id: "tpanel_profile", txt: "티패널 프로필 조사 (+2,000원, 메일·문자 대기)" },
+  { id: "embrain_3days", txt: "엠브레인 신규 미션 (가입 3일 내)" },
+  { id: "embrain_5000", txt: "엠브레인 5,000원 달성 시 앱에서 네이버페이 교환 (1,930원 남음)" },
+  { id: "zigzag_reward_0220", txt: "지그재그 공유 리워드 2,004원 정산 확인 (2027-02-20 예정 · 방문 21회 · 주문 1회 · 28,620원)" }
+];
+
+document.querySelectorAll(".ref-input").forEach(inp => {
+  const saved = localStorage.getItem("ssalmeok_ref_" + inp.dataset.ref);
+  if (saved !== null) inp.value = saved;
+  inp.addEventListener("input", () => localStorage.setItem("ssalmeok_ref_" + inp.dataset.ref, inp.value));
+});
+
+function renderTodos() {
+  const savedMemo = localStorage.getItem("ssalmeok_memo") || "";
+  const listHtml = TODOS.map(t => {
+    const done = localStorage.getItem("ssalmeok_todo_" + t.id) === "1";
+    return `<label class="todo-item ${done ? 'done' : ''}">
+      <input type="checkbox" data-todo="${t.id}" ${done ? 'checked' : ''}>
+      <div class="todo-txt">${t.txt}</div>
+    </label>`;
+  }).join("");
+  document.getElementById("tab-todos").innerHTML = listHtml + `
+    <div class="memo-box">
+      <label>메모 (자동 저장)</label>
+      <textarea id="freeMemo" placeholder="환급 계좌, 메모 등">${savedMemo.replace(/</g,'&lt;')}</textarea>
+    </div>`;
+  document.querySelectorAll("[data-todo]").forEach(cb => {
+    cb.addEventListener("change", () => {
+      localStorage.setItem("ssalmeok_todo_" + cb.dataset.todo, cb.checked ? "1" : "0");
+      cb.closest(".todo-item").classList.toggle("done", cb.checked);
+    });
+  });
+  document.getElementById("freeMemo").addEventListener("input", e => localStorage.setItem("ssalmeok_memo", e.target.value));
+}
+renderTodos();
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+</script>
+</body>
+</html>
