@@ -378,6 +378,16 @@
     </details>
   </section>
 
+  <section class="sec" data-section="hold">
+    <h2>📥 발행일 미정 임시저장 <small>메이(yisolyy) · 12/31 솔솔→메이 이관 6편 · 발행일은 솔님 결정 대기</small></h2>
+    <div class="days" id="holdDays"></div>
+  </section>
+
+  <section class="sec" data-section="songsol">
+    <h2>📌 솔솔(songsol94) 예약 기록 <small>별도 관리 아님 · 기록만 · 솔솔 예약 11 · 임시저장 0</small></h2>
+    <div class="days" id="songsolDays"></div>
+  </section>
+
   <section class="sec" data-section="done" hidden>
     <h2>✅ 발행 완료</h2>
     <div class="days" id="doneDays"></div>
@@ -452,6 +462,15 @@
 
   /* ---------- 최근 업데이트 (맨 위 항목만 새로 넣어요) ---------- */
   var UPDATES = [
+    { id: "2026-12-31-1402-songsol-to-yisolyy-6-moved", at: "12/31 14:02",
+      lines: [
+        "<b>📥 솔솔(songsol94) → 메이(yisolyy) 이관 6편 + 솔솔 내용 수정 4건 반영(클로드 12/31 14:02 boardroom 62fa3e1e) — 메이 임시저장 6편은 발행일 미정(예약·발행 안 함 · 솔님 결정 대기)</b>",
+        "<b>메이(yisolyy) 임시저장으로 옮긴 글 6편</b>: 「2027 설날 기차표 예매, 1월 11일부터 열려요!」(꿀팁·정보 · 코레일 안내문으로 예매일 반영 · 1/11 전에 발행해야 함) · 「2027년 공휴일, 대체공휴일만 7일이에요!」(꿀팁·정보) · 「운전면허증 갱신 준비물」(꿀팁·정보) · 「유니클로 히트텍 고르는 법」(패션 · 핀터레스트 사진 교체 여부 미정) · 「아식스 젤카야노14 코디」(패션 · 핀터레스트 사진 교체 여부 미정) · 「울란지 바이브키 AU05 내돈내산 후기」(리뷰·후기 · 솔님 사진 13장)",
+        "솔솔(songsol94)에서 지운 것: 위 6편의 예약 3건(1/2·1/3·1/6)과 임시저장 3건 — 메이 저장본 재열람 대조 후 삭제 완료",
+        "<b>솔솔(songsol94) 내용 수정 4건(예약 시각 10:00 그대로)</b>: 1/4(월) 실업급여 · 1/7(목) 연봉 실수령액 · 1/9(토) 4대보험 · 1/14(목) 연말정산 간소화",
+        "현재 개수: 솔솔 예약 11 · 임시저장 0 / 메이 예약 11 · 임시저장 9 — 노출: 메이는 12/31 새 글 2편만 제목 검색에 나오고 12/25~30 글은 아직 안 나옴 · 1/2에 새 글 노출을 다시 본 뒤 메이 예약 결정 제안",
+        "📥 발행일 미정 임시저장 섹션(메이 이관 6편) + 📌 솔솔(songsol94) 예약 기록 섹션 신설 · 기존 DAYS 슬롯 변경 없음(블로그 관리 미니앱은 메이 yisolyy 관리 — songsol94 예약 항목 없음 확인) · 저장값 76개 100% 보존 · 미러 work/yisol-office 동기화"
+      ] },
     { id: "2026-12-31-1230-rss-visitjapanweb-done", at: "12/31 12:30",
       lines: [
         "<b>✅ 12/31(목) 12:00 비짓재팬웹 유입형 글 발행 완료(done 전환·RSS 제목 반영) + songsol94 최저임금 10:00 발행 확인 + songsol94 예약 글 팩트체크 메모</b>",
@@ -1115,6 +1134,40 @@
   /* 오늘 준비 = 내일 이후 글 중 오늘 미리 챙길 것만 (오늘 슬롯과 중복 금지) */
   var PREP = [];
 
+  /* ---------- 발행일 미정 임시저장 (12/31 솔솔→메이 이관 6편 · 메이 yisolyy) ---------- */
+  var HOLDS = [
+    { id: "hold_train", cat: "꿀팁·정보", title: "2027 설날 기차표 예매, 1월 11일부터 열려요!",
+      sum: "메이(yisolyy) 임시저장 · 발행일 미정(솔님 결정 대기) · 1/11 전에 발행해야 함",
+      note: "코레일 안내문으로 예매일 반영 · 솔솔(songsol94) → 메이 임시저장 이관(12/31 14:02 클로드)",
+      warn: "1/11 전에 발행해야 함" },
+    { id: "hold_holiday", cat: "꿀팁·정보", title: "2027년 공휴일, 대체공휴일만 7일이에요!",
+      sum: "메이(yisolyy) 임시저장 · 발행일 미정(솔님 결정 대기)",
+      note: "솔솔(songsol94) → 메이 임시저장 이관(12/31 14:02 클로드)" },
+    { id: "hold_license", cat: "꿀팁·정보", title: "운전면허증 갱신 준비물",
+      sum: "메이(yisolyy) 임시저장 · 발행일 미정(솔님 결정 대기)",
+      note: "솔솔(songsol94) → 메이 임시저장 이관(12/31 14:02 클로드)" },
+    { id: "hold_heattech", cat: "패션", title: "유니클로 히트텍 고르는 법",
+      sum: "메이(yisolyy) 임시저장 · 발행일 미정(솔님 결정 대기) · 핀터레스트 사진 교체 여부 미정",
+      note: "솔솔(songsol94) → 메이 임시저장 이관(12/31 14:02 클로드)" },
+    { id: "hold_kayano", cat: "패션", title: "아식스 젤카야노14 코디",
+      sum: "메이(yisolyy) 임시저장 · 발행일 미정(솔님 결정 대기) · 핀터레스트 사진 교체 여부 미정",
+      note: "솔솔(songsol94) → 메이 임시저장 이관(12/31 14:02 클로드)" },
+    { id: "hold_ulanzi", cat: "리뷰·후기", title: "울란지 바이브키 AU05 내돈내산 후기",
+      sum: "메이(yisolyy) 임시저장 · 발행일 미정(솔님 결정 대기) · 솔님 사진 13장",
+      note: "솔솔(songsol94) → 메이 임시저장 이관(12/31 14:02 클로드)" }
+  ];
+
+  /* ---------- 솔솔(songsol94) 예약 기록 (별도 관리 아님 · 기록만) ---------- */
+  var SONGSOL = {
+    memo: "솔솔→메이 이관 6편: 솔솔 예약 3건(1/2·1/3·1/6)과 임시저장 3건 삭제 완료(메이 저장본 재열람 대조) · 클로드 12/31 14:02 boardroom 62fa3e1e",
+    items: [
+      { md: "1/4", wd: "월", t: "10:00", title: "실업급여" },
+      { md: "1/7", wd: "목", t: "10:00", title: "연봉 실수령액" },
+      { md: "1/9", wd: "토", t: "10:00", title: "4대보험" },
+      { md: "1/14", wd: "목", t: "10:00", title: "연말정산 간소화" }
+    ]
+  };
+
   /* ---------- 지금 단계 ---------- */
   var STAGES = ["원고", "임시저장", "검수", "수정", "발행"];
   /* 단계별 담당자 — 라벨에 이름을 그대로 붙여 누구 차례인지 보이게 */
@@ -1328,6 +1381,50 @@
     return h;
   }
 
+  function holdHTML() {
+    if (!HOLDS.length) return "";
+    var h = '<section class="day" data-day="hold">';
+    h += '<div class="day-head"><span class="dnum">발행일 미정</span>' +
+      '<span class="dtag">임시저장 ' + HOLDS.length + '편</span><span class="spacer"></span>' +
+      '<span class="dprog" data-prog="hold">0/' + HOLDS.length + '</span></div>';
+    HOLDS.forEach(function (it) {
+      var key = "blog_done_hold_" + it.id;
+      var search = ("발행일 미정 " + it.cat + " " + it.title + " " + (it.sum || "") + " " +
+        (it.note || "") + " " + (it.warn || "") + " 임시저장 메이 yisolyy").toLowerCase();
+      h += '<article class="post" data-cats="hold" data-act="1" data-search="' + esc(search) + '">';
+      h += '<div class="post-top"><span class="post-tags"><span class="slot">미정</span>' +
+        '<span class="st draft">임시저장</span><span class="kw">' + esc(it.cat) + '</span></span>' +
+        '<label class="tiny-check"><input type="checkbox" data-key="' + key + '"><span>완료</span></label></div>';
+      h += '<h3 class="ptitle">' + esc(it.title) + '</h3>';
+      if (it.sum) h += '<p class="psum">' + esc(it.sum) + '</p>';
+      h += '<details class="more"><summary>자세히' + (it.warn ? " ⚠️" : "") + '</summary><div class="more-body">';
+      if (it.note) h += '<p class="pnote">' + esc(it.note) + '</p>';
+      if (it.warn) h += '<div><span class="warn">⚠️ ' + esc(it.warn) + '</span></div>';
+      h += '</div></details></article>';
+    });
+    h += '</section>';
+    return h;
+  }
+
+  function songsolHTML() {
+    var s = SONGSOL;
+    var h = '<section class="day" data-day="songsol" data-cats="songsol">';
+    h += '<div class="day-head"><span class="dnum">솔솔 예약 11 · 임시저장 0</span>' +
+      '<span class="dtag">기록만</span></div>';
+    h += '<p class="pmeta">' + esc(s.memo) + '</p>';
+    s.items.forEach(function (it) {
+      var search = ("솔솔 songsol94 예약 " + it.md + " " + it.t + " " + it.title + " 내용 수정 완료").toLowerCase();
+      h += '<article class="post" data-cats="songsol" data-act="1" data-search="' + esc(search) + '">';
+      h += '<div class="post-top"><span class="post-tags"><span class="slot">' + esc(it.md) + " (" + esc(it.wd) + ") " + esc(it.t) + '</span>' +
+        '<span class="st draft">내용 수정 완료</span></span></div>';
+      h += '<h3 class="ptitle">' + esc(it.title) + '</h3>';
+      h += '<p class="psum">예약 시각 10:00 그대로 · 내용 수정 완료 · 솔솔(songsol94)</p>';
+      h += '</article>';
+    });
+    h += '</section>';
+    return h;
+  }
+
   function pipeHTML() {
     var out = "";
     PIPE.forEach(function (group) {
@@ -1363,6 +1460,8 @@
   var planFold = document.getElementById("planFold");
   var doneDays = document.getElementById("doneDays");
   var pipeList = document.getElementById("pipeList");
+  var holdDays = document.getElementById("holdDays");
+  var songsolDays = document.getElementById("songsolDays");
 
   var todayArr = DAYS.filter(function (d) { return dayDiff(d.date) === 0; });
   var futureArr = DAYS.filter(function (d) { return dayDiff(d.date) > 0; });
@@ -1398,6 +1497,8 @@
     doneSec.setAttribute("hidden", "");
   }
   pipeList.innerHTML = pipeHTML();
+  if (holdDays) holdDays.innerHTML = holdHTML();
+  if (songsolDays) songsolDays.innerHTML = songsolHTML();
 
   /* ---------- 저장값 적용 (쓰지 않음) ---------- */
   document.querySelectorAll("input[data-key]").forEach(function (el) {
