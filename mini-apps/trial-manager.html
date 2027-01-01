@@ -14,6 +14,7 @@
     --amber:#a45a09; --amber-soft:#fdf1db; --blue:#2563eb; --blue-soft:#e8efff;
     --violet:#7c3aed; --violet-soft:#f1eafe; --pink:#db2777; --pink-soft:#fdeaf3;
     --teal:#0f766e; --teal-soft:#e0f2ef;
+    --capsule-bg:#ffe9ec; --capsule-fg:#b32645; --capsule-line:#ffd3da;
     --shadow:0 1px 2px rgba(16,24,40,.05), 0 10px 24px rgba(16,24,40,.05);
   }
   @media (prefers-color-scheme: dark){
@@ -23,6 +24,7 @@
       --amber:#fbbf24; --amber-soft:#33280f; --blue:#8aabff; --blue-soft:#1a2440;
       --violet:#b795ff; --violet-soft:#241a3d; --pink:#ff92c2; --pink-soft:#3a1e2c;
       --teal:#5eead4; --teal-soft:#123029;
+      --capsule-bg:#3a2028; --capsule-fg:#ffb3be; --capsule-line:#5a2e3b;
       --shadow:0 1px 2px rgba(0,0,0,.45), 0 10px 24px rgba(0,0,0,.35);
     }
   }
@@ -64,41 +66,24 @@
   /* header */
   header{padding-top:calc(14px + env(safe-area-inset-top))}
   .head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
-  h1{font-size:22px;line-height:1.25;margin:0;letter-spacing:-.02em}
+  .head-main{flex:1;min-width:0}
+  .head-title{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+  h1{font-size:22px;line-height:1.25;margin:0;letter-spacing:-.02em;white-space:nowrap}
+  .head-capsule{
+    flex:none;display:inline-flex;align-items:center;white-space:nowrap;
+    padding:5px 11px;border-radius:999px;border:1px solid var(--capsule-line);
+    background:var(--capsule-bg);color:var(--capsule-fg);
+    font-size:12.5px;font-weight:800;letter-spacing:-.02em;line-height:1.25;
+    font-variant-numeric:tabular-nums;
+  }
+  @media (max-width:340px){
+    h1{font-size:20px}
+    .head-capsule{font-size:11.5px;padding:4px 9px}
+  }
   .sub{margin:4px 0 0;font-size:12.5px;color:var(--sub)}
   .sub b{color:var(--fg);font-weight:600}
 
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
-  .stat{
-    appearance:none;-webkit-appearance:none;text-align:left;cursor:pointer;
-    background:var(--card);border:1px solid var(--line);border-radius:16px;
-    padding:11px 12px;color:inherit;font-family:inherit;box-shadow:var(--shadow);
-    display:flex;flex-direction:column;gap:1px;transition:transform .12s ease;
-  }
-  .stat:active{transform:scale(.98)}
-  .stat-k{font-size:11.5px;color:var(--sub);font-weight:600;letter-spacing:-.01em}
-  .stat-v{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.25}
-  .stat-v small{font-size:12px;font-weight:700;margin-left:1px;color:var(--sub)}
-  .stat-s{font-size:11px;color:var(--sub);letter-spacing:-.01em}
-  .stat .stat-v{color:var(--fg)}
-  .stat.hot .stat-v{color:var(--accent)}
-  .stat-val{font-size:10.5px;font-weight:800;color:var(--accent);letter-spacing:-.03em;line-height:1.35;margin-top:1px;word-break:keep-all}
-
-  /* 총 혜택 금액 (상단 KPI 아래 접기) */
-  .worth{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px;box-shadow:var(--shadow);min-width:0}
-  .worth summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;padding:10px 12px;min-height:44px}
-  .worth summary::-webkit-details-marker{display:none}
-  .worth summary::after{content:"자세히 ▾";margin-left:auto;align-self:center;font-size:10.5px;font-weight:700;color:var(--sub);white-space:nowrap}
-  .worth[open] summary::after{content:"접기 ▴"}
-  .worth-k{font-size:11px;font-weight:700;color:var(--sub);letter-spacing:-.01em}
-  .worth-v{font-size:14px;font-weight:800;color:var(--fg);letter-spacing:-.02em}
-  .worth-s{font-size:10.5px;color:var(--sub);letter-spacing:-.01em}
-  .worth-body{padding:9px 12px 11px;border-top:1px solid var(--line)}
-  .worth-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
-  .worth-list li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px;color:var(--sub);line-height:1.45}
-  .worth-list b{font-weight:800;color:var(--fg);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .worth-miss{margin:8px 0 0;font-size:10.5px;color:var(--sub);line-height:1.55;overflow-wrap:anywhere}
-  .worth-note{margin:6px 0 0;font-size:10.5px;color:var(--sub);line-height:1.55;overflow-wrap:anywhere}
+  /* 혜택 금액 (카드 세부 내용 안) */
   .worth-line{margin:0 0 8px;font-size:11px;color:var(--sub);line-height:1.5}
   .worth-line b{color:var(--fg);font-weight:800}
   .worth-kind{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:800;vertical-align:1px}
@@ -454,8 +439,11 @@
 
 <header>
   <div class="wrap head">
-    <div>
-      <h1>🎁 체험단 관리</h1>
+    <div class="head-main">
+      <div class="head-title">
+        <h1>🎁 체험단 관리</h1>
+        <span class="head-capsule" id="headCapsule">총 –건 / –만원</span>
+      </div>
       <p class="sub" id="todayLine">불러오는 중…</p>
     </div>
   </div>
@@ -473,37 +461,6 @@
         <ol id="updPast"></ol>
       </details>
     </div>
-  </div>
-
-  <div class="wrap">
-    <div class="stats" id="stats">
-      <button class="stat hot" data-goto="winner" type="button">
-        <span class="stat-k">당첨·할일</span>
-        <span class="stat-v" id="stWinner">–</span>
-        <span class="stat-s" id="stWinnerSub">바로 행동</span>
-        <span class="stat-val" id="stWinnerVal">–</span>
-      </button>
-      <button class="stat" data-goto="timeline" type="button">
-        <span class="stat-k">이번 주 발표</span>
-        <span class="stat-v" id="stWeek">–</span>
-        <span class="stat-s" id="stWeekSub">D-Day 순</span>
-      </button>
-      <button class="stat" data-goto="today" type="button">
-        <span class="stat-k">오늘 신청</span>
-        <span class="stat-v" id="stApply">–</span>
-        <span class="stat-s" id="stApplySub">오늘 접수분</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="wrap">
-    <details class="worth" id="worthBox">
-      <summary>
-        <span class="worth-k">산정 내역</span>
-        <span class="worth-s" id="worthSub"></span>
-      </summary>
-      <div class="worth-body" id="worthBody"></div>
-    </details>
   </div>
 
   <div class="wrap">
@@ -6409,49 +6366,17 @@
     if (todaySec) todaySec.setAttribute("hidden", "");
   }
 
-  /* ---------- 혜택 금액 (WINNERS의 valueWon·valueKind에서 자동 집계) ---------- */
+  /* ---------- 혜택 금액 캡슐 (WINNERS의 valueWon 자동 집계) ---------- */
   function fmtWon(n) {
     return Number(n).toLocaleString("ko-KR") + "원";
   }
-  function manText(n) {
-    var man = Math.round(n / 10000);
-    return man.toLocaleString("ko-KR") + "만 원";
-  }
-  function worthName(w) {
-    return String(w.title || w.id).replace(/^\[[^\]]+\]\s*/, "").split(" (")[0].split(" ·")[0].trim();
-  }
   function refreshWorth() {
-    var conf = 0, confN = 0, est = 0, estN = 0, miss = [], all = 0, valued = 0;
+    var total = 0;
     WINNERS.forEach(function (w) {
-      if (typeof w.valueWon === "number" && w.valueWon > 0) {
-        valued++; all += w.valueWon;
-        if (w.valueKind === "기재") { conf += w.valueWon; confN++; }
-        else { est += w.valueWon; estN++; }
-      } else {
-        miss.push(w);
-      }
+      if (typeof w.valueWon === "number" && w.valueWon > 0) total += w.valueWon;
     });
-    var n = WINNERS.length;
-    var stVal = document.getElementById("stWinnerVal");
-    if (stVal) stVal.textContent = "총 " + manText(all) + " 벌었다";
-
-    var sub = document.getElementById("worthSub");
-    var body = document.getElementById("worthBody");
-    if (!sub || !body) return;
-
-    var confMan = Math.round(conf / 10000).toLocaleString("ko-KR") + "만";
-    var estMan = Math.round(est / 10000).toLocaleString("ko-KR") + "만";
-    sub.textContent = "· " + valued + "/" + n + "건 (확정 " + confMan + " + 추정 " + estMan + ")";
-
-    var missNames = miss.map(worthName).join(" · ");
-    body.innerHTML =
-      '<ul class="worth-list">' +
-        "<li><span>확정 · 기록에 금액 기재</span><b>" + confN + "건 · " + fmtWon(conf) + "</b></li>" +
-        "<li><span>추정 · 웹 확인·요금표 계산</span><b>" + estN + "건 · " + fmtWon(est) + "</b></li>" +
-        "<li><span>미산정</span><b>" + miss.length + "건</b></li>" +
-      "</ul>" +
-      (miss.length ? '<p class="worth-miss">미산정: ' + esc(missNames) + "</p>" : "") +
-      '<p class="worth-note">포인트 1P=1원 · 원고료·교환권은 세금 공제 전 액면 기준 · 추정은 공개 판매가·요금표로 확인한 금액이에요. 항목별 산출 근거는 각 카드 ‘세부 내용’의 💰 혜택 줄에 있어요.</p>';
+    var cap = document.getElementById("headCapsule");
+    if (cap) cap.textContent = "총 " + WINNERS.length + "건 / " + Math.round(total / 10000) + "만원";
   }
 
   /* ---------- 진행률 ---------- */
@@ -6469,15 +6394,6 @@
       }
       card.style.opacity = done === total && total > 0 ? "0.72" : "1";
     });
-
-    var total = 0, done = 0;
-    winnersList.querySelectorAll('input[type="checkbox"]').forEach(function (b) {
-      total++; if (b.checked) done++;
-    });
-    var left = total - done;
-    var stW = document.getElementById("stWinner");
-    stW.innerHTML = WINNERS.length + "<small>건</small>";
-    document.getElementById("stWinnerSub").textContent = left === 0 ? "전부 완료 🎉" : "남은 체크 " + left + "개";
 
     refreshWorth();
     refreshDeliveryProg();
@@ -6498,22 +6414,7 @@
     document.getElementById("todayLine").innerHTML =
       "기준 <b>" + todayLabel() + "</b> · D-Day 자동 계산";
 
-    var wk = weekRange();
-    var weekCount = 0, weekDays = [];
-    TIMELINE.forEach(function (day) {
-      var t = isoUTC(day.date);
-      if (t >= wk.start && t <= wk.end) {
-        weekCount += day.entries.length;
-        weekDays.push(dateLabel(day.date).replace(/ \(.\)$/, ""));
-      }
-    });
-    document.getElementById("stWeek").innerHTML = weekCount + "<small>건</small>";
-    document.getElementById("stWeekSub").textContent =
-      weekDays.length ? weekDays[0] + "~" + weekDays[weekDays.length - 1] : "이번 주 없음";
-
     var todayCnt = TODAY.filter(function (t) { return !t.date || t.date === todayISO(); }).length;
-    document.getElementById("stApply").innerHTML = todayCnt + "<small>건</small>";
-    document.getElementById("stApplySub").textContent = "오늘 접수 완료";
 
     var tlCount = 0;
     TIMELINE.forEach(function (day) {
@@ -6583,14 +6484,6 @@
     var btn = e.target.closest(".tab");
     if (!btn) return;
     setFilter(btn.getAttribute("data-filter"));
-  });
-
-  document.querySelectorAll("[data-goto]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var f = btn.getAttribute("data-goto");
-      setFilter(f === "apply" ? "apply" : f);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
   });
 
   qInput.addEventListener("input", applyFilter);
