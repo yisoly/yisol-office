@@ -334,7 +334,7 @@
     <div class="strip" id="strip">
       <span>오늘 할 일</span>
       <span class="strip-n"><b id="stToday">–</b>건 남음</span>
-      <span class="strip-s" id="stTodaySub">남은 체크</span>
+      <span class="strip-s" id="stTodaySub"></span>
     </div>
   </div>
 
@@ -356,18 +356,18 @@
 <main class="wrap">
 
   <section class="sec" data-section="today">
-    <h2>🔥 오늘 할 일 <small id="todaySecSub"></small></h2>
+    <h2>🔥 오늘 할 일</h2>
     <div class="days" id="todayDays"></div>
   </section>
 
   <section class="sec" data-section="plan">
-    <h2>📅 앞으로의 계획 <small>12/27~1/14 · 마감일 기준</small></h2>
+    <h2>📅 앞으로의 계획</h2>
     <details class="ref">
       <summary>담당·시각 순서 보기</summary>
       <p><b>08:00 패션</b> 키티 D-2 후보 → 솔님 선택 → 키티 임시저장 → 클로드 16:30 검수 → 피클 18:15 확인 → 솔님 발행</p>
       <p><b>12:00 실물</b> 솔님 사진 → 키티 임시저장 → 클로드 16:30 검수 → 피클 18:15 확인 → 솔님 발행</p>
       <p><b>20:00 정보</b> 피클 06:10 트렌드 → 솔님 주제 → 키티 임시저장 → 클로드 16:30 검수 → 피클 18:15 확인 → 솔님 발행</p>
-      <p><b>유입형 (매일 19:30 클로드 자동 작업 · 첫 실행 12/28)</b> 클로드가 그날 검색량·시기를 보고 글감 선정 → 원고·카드·임시저장·예약발행까지 전담(기본 15:00, 앞뒤 2시간 겹치면 이동) · 키티는 유입형 초안·임시저장 대기 제외</p>
+      <p><b>유입형 (매일 19:30 클로드 자동 작업)</b> 클로드가 그날 검색량·시기를 보고 글감 선정 → 원고·카드·임시저장·예약발행까지 전담(기본 15:00, 앞뒤 2시간 겹치면 이동) · 키티는 유입형 초안·임시저장 대기 제외</p>
       <p><b>새 규칙 (2026-12-27~)</b> 하루 포스팅 제한 해제 · 체험단·패션과 별개로 유입형 고검색량 1편/일 필수 · 15:00 또는 빈 시간대(기존 예약발행과 최소 2시간 간격)</p>
       <p><b>유입형 확정 (2026-12-27)</b> 제목 40자 기준 폐지 → 검색어 앞 배치 + 말하듯 자연스러운 끝맺음 · 정보글 경험 한 줄 규칙: 글마다 1~2줄 딱 한 번, 가운데 정렬·형광펜 없음, 확인 안 된 경험/날짜/금액/가족 이야기 금지 · 12/29~1/8 유입형 10편 목록 취소, 글감은 그날 클로드가 선정</p>
     </details>
@@ -400,8 +400,7 @@
   </div>
 
   <div class="note">
-    <b>기준</b> Drive 📅 블로그 발행 계획표 (노션_전체이관_20261211 · v3.9.50) · 체크·메모는 이 기기에 저장돼요.<br>
-    <b>규칙</b> 2026-12-27 하루 포스팅 제한 해제 · 유입형 고검색량 1편/일 필수 (매일 19:30 클로드 자동 작업 — 첫 실행 12/28 · 글감 선정→원고·카드·임시저장·예약발행 전담 · 기본 15:00, 앞뒤 2시간 겹치면 이동 · 키티 유입형 대기 제외) · 제목 40자 기준 폐지(검색어 앞 배치 + 말하듯 끝맺음) · 정보글 경험 한 줄(1~2줄 딱 한 번, 가운데 정렬·형광펜 없음, 확인 안 된 경험/날짜/금액/가족 이야기 금지)<br>
+    <b>기준</b> Drive 📅 블로그 발행 계획표 (노션_전체이관_20261211 · v3.9.50)<br>
     <b>진단</b> 12/27 진단: 전체 제재/저품질 경고 없음(12/24 글 1위·검색 유입 정상), 12/14→16 홈판 유입 급락(57.46%→13.60%) + 12/25~27 최근 9편 검색 미노출(24h 초과 5편 포함, 12/28 낮 재점검 예정). 미노출 9편은 원인 확정 전 수정/재발행 금지.
   </div>
 </main>
@@ -1543,8 +1542,6 @@
 
   /* ---------- 날짜 헤더 ---------- */
   document.getElementById("todayLine").innerHTML = fullToday() + " · 네이버 <b>yisolyy</b>";
-  document.getElementById("todaySecSub").textContent =
-    todayArr.length ? mdLabel(todayArr[0].date) + " (" + wdLabel(todayArr[0].date) + ")" : "슬롯 없음";
 
   /* ---------- 진행률 ---------- */
   function refreshProg() {
@@ -1582,7 +1579,7 @@
     document.getElementById("stToday").textContent = left;
     document.getElementById("stTodaySub").textContent = left === 0
       ? "다 끝났어요 🎉"
-      : (nextLabel ? "다음 · " + nextLabel : "남은 체크");
+      : (nextLabel ? "다음 · " + nextLabel : "");
 
     var pending = 0;
     PIPE.forEach(function (g) { g.items.forEach(function (it) { pending += (it.q || 0); }); });

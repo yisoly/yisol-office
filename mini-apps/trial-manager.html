@@ -509,7 +509,7 @@
   </section>
 
   <section class="sec" data-section="auto">
-    <h2>🤖 자동·대행 신청 현황 <small>매일 자동 + 비서 대행</small></h2>
+    <h2>🤖 자동·대행 신청 현황</h2>
     <div class="cards" style="grid-template-columns:1fr">
       <article class="card" data-cats="auto" data-search="자동 신청 지그재그 브랜드커넥트 디너의여왕 티블 리뷰노트 레뷰 데일리뷰 링블 오마이블로그 서울오빠 스타일씨 태그바이 포포몬 강남맛집 키티">
         <div class="auto-row">
@@ -571,10 +571,6 @@
   </section>
 
   <div class="empty" id="empty">검색 결과가 없어요.<br><button type="button" id="emptyAll">전체에서 다시 찾기</button></div>
-
-  <p class="note">
-    체크·메모는 자동 저장돼요. 완료한 항목이 쌓이면 아래 <b>체크한 것 피클에게 알리기</b>를 눌러 정리해 달라고 해 주세요.
-  </p>
 </main>
 
 <div class="bottombar">
@@ -6311,7 +6307,6 @@
       timelineList.innerHTML =
         '<article class="card" data-cats="timeline" data-search="">' +
           '<div class="tl-head"><span class="tl-date">' + esc(dateLabel(selectedCalDate)) + '</span><span class="badge cool">일정 없음</span></div>' +
-          '<div class="meta">이 날에 등록된 체험단 예약·마감·발표 일정이 없어요.</div>' +
         "</article>";
     }
   }
@@ -6412,7 +6407,7 @@
   /* ---------- 요약 ---------- */
   function refreshStats() {
     document.getElementById("todayLine").innerHTML =
-      "기준 <b>" + todayLabel() + "</b> · D-Day 자동 계산";
+      "기준 <b>" + todayLabel() + "</b>";
 
     var todayCnt = TODAY.filter(function (t) { return !t.date || t.date === todayISO(); }).length;
 
