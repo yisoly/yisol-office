@@ -88,7 +88,7 @@
   .worth{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px;box-shadow:var(--shadow);min-width:0}
   .worth summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;padding:10px 12px;min-height:44px}
   .worth summary::-webkit-details-marker{display:none}
-  .worth summary::after{content:"내역 ▾";margin-left:auto;align-self:center;font-size:10.5px;font-weight:700;color:var(--sub);white-space:nowrap}
+  .worth summary::after{content:"자세히 ▾";margin-left:auto;align-self:center;font-size:10.5px;font-weight:700;color:var(--sub);white-space:nowrap}
   .worth[open] summary::after{content:"접기 ▴"}
   .worth-k{font-size:11px;font-weight:700;color:var(--sub);letter-spacing:-.01em}
   .worth-v{font-size:14px;font-weight:800;color:var(--fg);letter-spacing:-.02em}
@@ -499,8 +499,7 @@
   <div class="wrap">
     <details class="worth" id="worthBox">
       <summary>
-        <span class="worth-k">💰 선정 체험단 총 혜택 금액</span>
-        <span class="worth-v" id="worthTotal">–</span>
+        <span class="worth-k">산정 내역</span>
         <span class="worth-s" id="worthSub"></span>
       </summary>
       <div class="worth-body" id="worthBody"></div>
@@ -6434,15 +6433,15 @@
     });
     var n = WINNERS.length;
     var stVal = document.getElementById("stWinnerVal");
-    if (stVal) stVal.textContent = "약 " + manText(all) + " 상당";
+    if (stVal) stVal.textContent = "총 " + manText(all) + " 벌었다";
 
-    var total = document.getElementById("worthTotal");
     var sub = document.getElementById("worthSub");
     var body = document.getElementById("worthBody");
-    if (!total || !sub || !body) return;
+    if (!sub || !body) return;
 
-    total.textContent = "약 " + manText(all) + " 상당";
-    sub.textContent = valued + "/" + n + "건 산정 · 확정 " + manText(conf) + " + 추정 " + manText(est);
+    var confMan = Math.round(conf / 10000).toLocaleString("ko-KR") + "만";
+    var estMan = Math.round(est / 10000).toLocaleString("ko-KR") + "만";
+    sub.textContent = "· " + valued + "/" + n + "건 (확정 " + confMan + " + 추정 " + estMan + ")";
 
     var missNames = miss.map(worthName).join(" · ");
     body.innerHTML =
