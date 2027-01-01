@@ -82,6 +82,27 @@
   .stat-s{font-size:11px;color:var(--sub);letter-spacing:-.01em}
   .stat .stat-v{color:var(--fg)}
   .stat.hot .stat-v{color:var(--accent)}
+  .stat-val{font-size:10.5px;font-weight:800;color:var(--accent);letter-spacing:-.03em;line-height:1.35;margin-top:1px;word-break:keep-all}
+
+  /* 총 혜택 금액 (상단 KPI 아래 접기) */
+  .worth{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px;box-shadow:var(--shadow);min-width:0}
+  .worth summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;padding:10px 12px;min-height:44px}
+  .worth summary::-webkit-details-marker{display:none}
+  .worth summary::after{content:"내역 ▾";margin-left:auto;align-self:center;font-size:10.5px;font-weight:700;color:var(--sub);white-space:nowrap}
+  .worth[open] summary::after{content:"접기 ▴"}
+  .worth-k{font-size:11px;font-weight:700;color:var(--sub);letter-spacing:-.01em}
+  .worth-v{font-size:14px;font-weight:800;color:var(--fg);letter-spacing:-.02em}
+  .worth-s{font-size:10.5px;color:var(--sub);letter-spacing:-.01em}
+  .worth-body{padding:9px 12px 11px;border-top:1px solid var(--line)}
+  .worth-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+  .worth-list li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px;color:var(--sub);line-height:1.45}
+  .worth-list b{font-weight:800;color:var(--fg);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .worth-miss{margin:8px 0 0;font-size:10.5px;color:var(--sub);line-height:1.55;overflow-wrap:anywhere}
+  .worth-note{margin:6px 0 0;font-size:10.5px;color:var(--sub);line-height:1.55;overflow-wrap:anywhere}
+  .worth-line{margin:0 0 8px;font-size:11px;color:var(--sub);line-height:1.5}
+  .worth-line b{color:var(--fg);font-weight:800}
+  .worth-kind{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:800;vertical-align:1px}
+  .worth-linenote{display:block;margin-top:1px}
 
   /* search + tabs */
   .search{margin-top:12px;position:relative}
@@ -460,6 +481,7 @@
         <span class="stat-k">당첨·할일</span>
         <span class="stat-v" id="stWinner">–</span>
         <span class="stat-s" id="stWinnerSub">바로 행동</span>
+        <span class="stat-val" id="stWinnerVal">–</span>
       </button>
       <button class="stat" data-goto="timeline" type="button">
         <span class="stat-k">이번 주 발표</span>
@@ -472,6 +494,17 @@
         <span class="stat-s" id="stApplySub">오늘 접수분</span>
       </button>
     </div>
+  </div>
+
+  <div class="wrap">
+    <details class="worth" id="worthBox">
+      <summary>
+        <span class="worth-k">💰 선정 체험단 총 혜택 금액</span>
+        <span class="worth-v" id="worthTotal">–</span>
+        <span class="worth-s" id="worthSub"></span>
+      </summary>
+      <div class="worth-body" id="worthBody"></div>
+    </details>
   </div>
 
   <div class="wrap">
@@ -610,6 +643,12 @@
 
   /* ---------- 최근 업데이트 (맨 위 항목만 추가하면 돼요) ---------- */
   var UPDATES = [
+    { id: "tr1.1-05", at: "1/1 22:50",
+      lines: [
+        "<b>💰 상단에 ‘선정 체험단 총 혜택 금액’ 추가 — 약 258만 원 상당 · 48/53건 산정(확정 151만 원 + 추정 106만 원) · 미산정 5건</b>",
+        "WINNERS 53장 전수에 valueWon·valueKind·valueNote 기록 — 기존 기록 금액 27건(확정), 웹·요금표 확인 추정 21건, 미산정 5건(티블 코엔자임Q10·호호필라테스·바디밸런스·프라빌로·인테리어 가이드북) · 항목별 산출 근거는 각 카드 ‘세부 내용’ 안에 표시",
+        "포인트 1P=1원 · 원고료는 세금 공제 전 액면 · 확정과 추정은 금액 표기에서 구분 · WINNERS 53장·TIMELINE·저장값 320개 변경 없음(100% 보존)"
+      ] },
     { id: "tr1.1-04", at: "1/1 21:00",
       lines: [
         "<b>✅ 1/1 21:00 동기화 — 메이(yisolyy) 32편(1/2~1/14) 예약발행 확정 반영(1/1 솔님 직접) · 예약발행 5건 발행 예정 시각 갱신 · 기본 달력 2027년 1월로 변경 · 2027-01-01 발표예정 9건 삭제(당첨 0건 · WINNERS 53장 보존)</b>",
@@ -1370,6 +1409,10 @@
   var WINNERS = [
     {
       id: "brandconnect_erti_spicule",
+
+      valueWon: 66000,
+      valueKind: "기재",
+      valueNote: "제공: 에르띠 스피큘 20ml 1개 66,000원 상당(meta·callout)",
       src: "브랜드커넥트",
       tag: "리뷰 등록 완료",
       title: "[에르띠] 3 퍼펙트 스피큘 포뮬레이션 20mL (66,000원 상당 · 제품형)",
@@ -1460,6 +1503,10 @@
     },
     {
       id: "reviewnote_bareunmom_pt",
+
+      valueWon: 100000,
+      valueKind: "기재",
+      valueNote: "운동재활PT 1회 50분 10만 원 상당(meta·title)",
       src: "리뷰노트",
       tag: "당첨",
       title: "[경기/성남시] 바른몸PT센터 (운동재활PT 1회 50분 · 10만 원 상당)",
@@ -1540,6 +1587,10 @@
     },
     {
       id: "popomon_deh",
+
+      valueWon: 133000,
+      valueKind: "기재",
+      valueNote: "디에이치 트리트먼트+크림 13.3만 원 상당(meta·guide)",
       src: "포포몬",
       tag: "리뷰 등록 완료",
       title: "[뷰티] De:H (디에이치 미라클 나이트 트리트먼트 + 코어 리추얼 크림 포 에브리데이 · 13.3만 원 상당)",
@@ -1625,6 +1676,10 @@
     },
     {
       id: "chvu_august8pilates",
+
+      valueWon: 35000,
+      valueKind: "웹",
+      valueNote: "바레 1회 공개가 35,000원~(오붓) · 개인레슨 1회 추가 제공분은 값 미공개",
       src: "체험뷰",
       tag: "당첨",
       title: "[경기/성남] 어거스트에잇 필라테스 스튜디오 (바레 1회 or 그룹 필라테스 1회 택1)",
@@ -1683,6 +1738,10 @@
     },
     {
       id: "gangnam_hairthebeau_seohyeon",
+
+      valueWon: 55000,
+      valueKind: "웹",
+      valueNote: "기초 클리닉 S 55,000원(뷰티디렉 12/24 가격표 · S/M/L 5.5만·6.5만·7.5만 · 다이아 15만)",
       src: "강남맛집",
       tag: "당첨",
       title: "[경기 성남] 헤어더뷰 서현점 (펌 or 염색 or 클리닉 or 두피관리 중 택 1 체험권)",
@@ -1749,6 +1808,10 @@
     },
     {
       "id": "pilatessimon",
+
+      "valueWon": 120000,
+      "valueKind": "웹",
+      "valueNote": "그룹레슨 회당 40,000원~(오붓) × 3회",
       "src": "리뷰노트",
       "tag": "리뷰 등록 완료",
       "title": "필라테스 시몬 (그룹레슨 3회)",
@@ -1829,6 +1892,10 @@
     },
     {
       "id": "stylec_bas",
+
+      "valueWon": 18500,
+      "valueKind": "웹",
+      "valueNote": "BAS 공식스토어 판매가 18,500원(G마켓 · 소비자가 19,000원 · 컬리 15,800원)",
       "src": "스타일씨",
       "tag": "리뷰 등록 완료",
       "title": "[스타일씨] BAS 옐로우 냄새 제거 탈취제 160g 1개",
@@ -1886,6 +1953,10 @@
     },
     {
       id: "rehab_fore",
+
+      valueWon: 2000,
+      valueKind: "기재",
+      valueNote: "링블 2,000P만 산정(1P=1원) · 재활 컨디셔닝 1회 값 미확인",
       src: "링블",
       tag: "리뷰 등록 완료",
       title: "[경기/성남시] 리햅포레재활컨디셔닝센터 (1회 재활 컨디셔닝 + 2,000P)",
@@ -1907,6 +1978,10 @@
     },
     {
       id: "popomon_sangah",
+
+      valueWon: 43000,
+      valueKind: "기재",
+      valueNote: "그림 원데이클래스 4.3만 원(meta · 캔버스 사용 시 3천~1만 원 별도)",
       src: "포포몬",
       tag: "리뷰 등록 완료",
       title: "[경기/성남시] 상아빛화실 (4.3만원 그림 원데이클래스)",
@@ -1926,6 +2001,10 @@
     },
     {
       "id": "tble_coq10",
+
+      "valueWon": null,
+      "valueKind": "미산정",
+      "valueNote": "비타푸드 코엔자임Q10 혈압케어 30정 — 캠페인·공개 검색에 판매가 없음",
       "src": "티블",
       "tag": "당첨",
       "title": "[티블] 비타푸드몰 코엔자임Q10 혈압케어 (30정)",
@@ -1966,6 +2045,10 @@
     },
     {
       id: "tble_drw_toothpaste",
+
+      valueWon: 7250,
+      valueKind: "웹",
+      valueNote: "닥터더블유 잇몸치약 140g 1개 판매가 7,250원(타이밍 2026-12 관측 · 평균 6,738원)",
       src: "티블",
       tag: "리뷰 등록 완료",
       title: "[티블] 닥터더블유 잇몸 치약 (치약 1개)",
@@ -1990,6 +2073,10 @@
     },
     {
       id: "tagby_chorokdol",
+
+      valueWon: 15000,
+      valueKind: "기재",
+      valueNote: "15,000원 상당 메뉴 이용권(meta)",
       src: "태그바이",
       tag: "당첨",
       title: "[야탑] 초록돌 샐러드 & 샌드위치 블로그 체험단",
@@ -2042,6 +2129,10 @@
     },
     {
       "id": "ringble_lotbi",
+
+      "valueWon": 9900,
+      "valueKind": "파생",
+      "valueNote": "롯비 베이직 1개월 이용권 — 베이직 월 9,900원(12/19 기록 요금제 · 수령 확인 베이직)",
       "src": "링블",
       "tag": "리뷰 등록 완료",
       "title": "[링블] 롯비 반려AI 유료 요금제 1개월 이용권",
@@ -2167,6 +2258,10 @@
     },
     {
       "id": "tble_idcut",
+
+      "valueWon": 19800,
+      "valueKind": "파생",
+      "valueNote": "증명한컷 베이직 12장 이용권 9,900원 × 2회(공식 요금표 · pro 이용권 2회)",
       "src": "티블",
       "tag": "리뷰 등록 완료",
       "title": "[티블] [체험] 증명한컷 (이미지 생성 pro 이용권 2회)",
@@ -2263,6 +2358,10 @@
     },
     {
       id: "reviewnote_jjwaxing",
+
+      valueWon: 60000,
+      valueKind: "웹",
+      valueNote: "여자 브라질리언왁싱 60,000원(공개 50% 이벤트가 · 정가 120,000원)",
       src: "리뷰노트",
       tag: "리뷰 등록 완료",
       title: "[경기/성남시] 제이제이왁싱 (브라질리언/겨드랑이/팔half/종아리/헤어라인 택1)",
@@ -2286,6 +2385,10 @@
     },
     {
       id: "chvu_myvenus",
+
+      valueWon: 50000,
+      valueKind: "웹",
+      valueNote: "속눈썹펌 공개 정가 50,000원~(수분퐁당 CMC케라틴펌 50,000 · 시그니처 듀얼 트임펌 70,000 · 회원가 30,000~60,000)",
       src: "체험뷰",
       tag: "리뷰 등록 완료",
       title: "[경기/성남] 서현속눈썹 마이비너스 (속눈썹펌 or 속눈썹연장 택1)",
@@ -2310,6 +2413,10 @@
     },
     {
       id: "assaview_miznoble",
+
+      valueWon: 175000,
+      valueKind: "기재",
+      valueNote: "헤어·메이크업 스타일링 1회권 175,000원 상당(title)",
       src: "아싸뷰",
       tag: "당첨",
       title: "[경기 성남시] 미즈노블메이크업 분당점 (175,000원 상당 여자 헤어·메이크업 스타일링 1회권)",
@@ -2338,6 +2445,10 @@
     },
     {
       id: "revu_hohopilates",
+
+      valueWon: null,
+      valueKind: "미산정",
+      valueNote: "개인레슨 1회+그룹 1회 — 공개 가격 확인 못 함",
       src: "레뷰",
       tag: "당첨",
       title: "[분당] 호호필라테스 서현역점 (개인레슨 1회 + 그룹 1회)",
@@ -2364,6 +2475,10 @@
     },
     {
       id: "4blog_challengcup50",
+
+      valueWon: 2000,
+      valueKind: "기재",
+      valueNote: "원고료 2,000원(3.3% 공제 후 지급)",
       src: "포블로그",
       tag: "리뷰 등록 완료",
       title: "[단문기자단 50차] 2027 대한민국 챌린지컵 국제요리경연대회 (원고료 2,000원)",
@@ -2389,6 +2504,10 @@
     },
     {
       "id": "4blog_todam39",
+
+      "valueWon": 5000,
+      "valueKind": "기재",
+      "valueNote": "원고료 5,000원(3.3% 공제 후 지급)",
       "src": "포블로그",
       "tag": "당첨",
       "title": "[포블로그] 토담쌈밥 장문기자단 39차 (5,000원)",
@@ -2432,6 +2551,10 @@
     },
     {
       id: "4blog_togadon39",
+
+      valueWon: 5000,
+      valueKind: "기재",
+      valueNote: "원고료 5,000원(3.3% 공제 · 실수령 4,835원)",
       src: "포블로그",
       tag: "당첨",
       title: "[포블로그] 토가돈 춘천본점 장문기자단 39차 (5,000원)",
@@ -2459,6 +2582,10 @@
     },
     {
       id: "gangnam_raimundo",
+
+      valueWon: 100000,
+      valueKind: "기재",
+      valueNote: "체형교정 1회 10만 원 상당(meta)",
       src: "강남맛집",
       tag: "당첨",
       title: "[경기 성남] 라이문도바디밸런스 (체형교정 1회 · 10만원 상당)",
@@ -2482,6 +2609,10 @@
     },
     {
       id: "gangnam_wtmethode",
+
+      valueWon: 130000,
+      valueKind: "기재",
+      valueNote: "파워스케일링 케어 13만 원 상당(meta)",
       src: "강남맛집",
       tag: "당첨",
       title: "[경기 성남] 독일WT메소드 탈모클리닉 분당서현센터 (파워스케일링 케어)",
@@ -2504,6 +2635,10 @@
     },
     {
       id: "gangnam_bodybalance_sunae",
+
+      valueWon: null,
+      valueKind: "미산정",
+      valueNote: "1:1 체형 분석·상담 50분 — 무료 테스트로만 안내, 유료 가격 없음",
       src: "강남맛집",
       tag: "당첨",
       title: "[경기 성남] 바디밸런스 체형교정센터&PT (1:1 체형 분석 및 상담 · 50분)",
@@ -2528,6 +2663,10 @@
     },
     {
       id: "popomon_monica",
+
+      valueWon: 95000,
+      valueKind: "기재",
+      valueNote: "굿노트 재무다이어리 2만 원 상당 + 1:1 월급관리 스터디 1회 7.5만 원 상당(옵션 2)",
       src: "포포몬",
       tag: "당첨",
       title: "[기타] 모니카의머니레시피 굿노트 재무다이어리 (2만 원 상당)",
@@ -2622,6 +2761,10 @@
     },
     {
       id: "popomon_myin",
+
+      valueWon: 68000,
+      valueKind: "기재",
+      valueNote: "온라인 강점검사·정밀보고서 1회 68,000원 상당(meta)",
       src: "포포몬",
       tag: "리뷰 등록 완료",
       title: "[기타] 마이인 온라인 강점검사·정밀보고서 1회 (68,000원 상당)",
@@ -2731,6 +2874,10 @@
     },
     {
       id: "seoulouba_seolhwasan",
+
+      valueWon: 2500,
+      valueKind: "기재",
+      valueNote: "서울오빠 기자단 2,500P(meta · 1P=1원)",
       src: "서울오빠",
       tag: "리뷰 등록 완료",
       title: "[기자단] 설화산펜션 (아산 독채 단체펜션 · 서울오빠 2,500P)",
@@ -2818,6 +2965,10 @@
     },
     {
       id: "stylec_lissederm",
+
+      valueWon: 32000,
+      valueKind: "기재",
+      valueNote: "바쿠치올 포어샷 세럼 1개 32,000원(meta)",
       src: "스타일씨",
       tag: "리뷰 최종 승인 완료",
       title: "[리쎄덤] 바쿠치올 포어샷 세럼 (32,000원 · 제공형 1개)",
@@ -2903,6 +3054,10 @@
     },
     {
       id: "assaview_anserninteen",
+
+      valueWon: 5000,
+      valueKind: "기재",
+      valueNote: "펩타이드 탄력 앰플 30ml 5,000원 상당(meta)",
       src: "아싸뷰",
       tag: "리뷰 등록 완료",
       title: "[앤서나인틴] 펩타이드 탄력 앰플 (5,000원 상당 · 30ml · 제품 배송형)",
@@ -3002,6 +3157,10 @@
     },
     {
       id: "revu_byutae_bundang",
+
+      valueWon: 105000,
+      valueKind: "파생",
+      valueNote: "레뷰 10,000P + 코어리프팅(윤곽) 1회 95,000원(기록 내 오픈이벤트 V핏 윤곽관리 10회 95만 원 단가 기준)",
       src: "레뷰",
       tag: "당첨",
       title: "[성남] 뷰태 분당점_블로그&클립 (코어리프팅·피부젝션 택 1 + 10,000P · 클립+블로그)",
@@ -3093,6 +3252,10 @@
     },
     {
       id: "cloudreview_shower_glove",
+
+      valueWon: 15000,
+      valueKind: "기재",
+      valueNote: "샤워손 장갑형 15,000원 상당(meta)",
       src: "클라우드리뷰",
       tag: "리뷰 등록 완료",
       title: "쓰리제이 샤워손 장갑형 [색상랜덤] (샤워 타월 장갑 · 15,000원 상당 · 0P)",
@@ -3190,6 +3353,10 @@
     },
     {
       id: "stylec_radyvoy_handbalm",
+
+      valueWon: 67000,
+      valueKind: "웹",
+      valueNote: "공식몰 판매가 46,000원(핸드밤)+21,000원(레빗 키체인)=67,000원(세트 판매가 80,000 · 쿠폰가 72,000)",
       src: "스타일씨",
       tag: "리뷰 최종 승인 완료",
       title: "[레디 보이] 슈퍼 리치 핸드 앤 네일 밤 + 100% 핸드메이드 레빗 키체인 (제공형)",
@@ -3282,6 +3449,10 @@
     },
     {
       id: "cloudreview_windscarf_socks",
+
+      valueWon: 18000,
+      valueKind: "기재",
+      valueNote: "무압박 중목양말 3켤레 18,000원 상당(meta)",
       src: "클라우드리뷰",
       tag: "리뷰 등록 완료",
       title: "윈드스카프 무압박 심리스 발바닥쿠션 빅사이즈 사계절 중목양말 [색상랜덤] (무압박 양말 3켤레 · 18,000원 상당 · 0P)",
@@ -3396,6 +3567,10 @@
     },
     {
       id: "gangnam_pobrie",
+
+      valueWon: 74800,
+      valueKind: "기재",
+      valueNote: "공식몰 판매가 74,800원(blog-drafts/pobrie_20261230.md)",
       src: "강남맛집",
       tag: "당첨",
       title: "포브리에 브라이트닝 부스터 100ml 체험권 (배송형 · Blog)",
@@ -3497,6 +3672,10 @@
     },
     {
       id: "reviewnote_emotion_pilates",
+
+      valueWon: 200000,
+      valueKind: "기재",
+      valueNote: "1:1 프라이빗 필라테스 2회권 정가 200,000원(meta)",
       src: "리뷰노트",
       tag: "당첨",
       title: "[경기/성남시] 이모션 필라테스 (1:1 또는 2:1 프라이빗 필라테스 2회권 + 체형분석 · 정가 200,000원)",
@@ -3595,6 +3774,10 @@
     },
     {
       id: "gangnam_kabadishop",
+
+      valueWon: 50000,
+      valueKind: "웹",
+      valueNote: "전면·1열 유리 유막제거·발수코팅 50,000원(매장 가격표 공개 목록)",
       src: "강남맛집",
       tag: "당첨",
       title: "[경기 성남] 금산카바디샵 정자 — 전면 유리 유막 제거 / 발수 코팅 (방문형 · 강남맛집)",
@@ -3724,6 +3907,10 @@
     },
     {
       id: "reviewnote_pravillo",
+
+      valueWon: null,
+      valueKind: "미산정",
+      valueNote: "체형분석+측만 교정 레슨 1회 50분 — 공개 가격 없음",
       src: "리뷰노트",
       tag: "당첨",
       title: "[경기/성남시] 프라빌로코리아 (체형분석 + 측만 교정 레슨 1회 · 1인 50분 · 무료)",
@@ -3814,6 +4001,10 @@
     },
     {
       id: "gangnam_jnlab",
+
+      valueWon: 30000,
+      valueKind: "기재",
+      valueNote: "마리아주 향수 30ml 12/25 판매가 30,000원(할인가 24,900원 · draft)",
       src: "강남맛집",
       tag: "당첨",
       title: "제이앤랩 — 마리아주 (자스민, 홍차 블랜딩) 향수 30ml 체험권 (배송형 · Blog)",
@@ -3938,6 +4129,10 @@
     },
     {
       id: "ringble_vendict_wiper",
+
+      valueWon: 49800,
+      valueKind: "웹",
+      valueNote: "정상가 24,900원×2(운전석+조수석 · 불스원몰) · G마켓 세트 기존가 59,600원·할인가 26,020원",
       src: "링블",
       tag: "당첨",
       title: "[링블] 벤딕트 더 비전 와이퍼 — 실리콘 발수코팅 와이퍼 1세트 (운전석+조수석 · 배송형 · Blog)",
@@ -4078,6 +4273,10 @@
     },
     {
       id: "gangnam_yoso",
+
+      valueWon: 100000,
+      valueKind: "웹",
+      valueNote: "브이아이피 해독코스 100,000원(요금표 공개 · 효소·왕쑥뜸·고주파)",
       src: "강남맛집",
       tag: "당첨",
       title: "[강남맛집] 효소자연치유센터 (브이아이피 해독코스 2시간)",
@@ -4214,6 +4413,10 @@
     },
     {
       id: "kakao_diffuser6",
+
+      valueWon: 34800,
+      valueKind: "웹",
+      valueNote: "시그니처컬렉션 디퓨저 120ml 6개입 선물세트 정가 34,800원(W컨셉 · 할인가 23,900~26,574원)",
       src: "카카오",
       tag: "리뷰 등록 완료",
       title: "코코도르 시그니처컬렉션 디퓨저 120ml 6개입 선물세트 베스트향 6종 향기선물 추천 (카카오 선물하기 체험단)",
@@ -4260,6 +4463,10 @@
     },
     {
       id: "seoulouba_madstamp_441431",
+
+      valueWon: 14900,
+      valueKind: "웹",
+      valueNote: "포토인생 네컷 앨범 판매가 14,900원(G마켓 · 쿠팡 10,930원)",
       src: "서울오빠",
       tag: "당첨",
       title: "[배송형] 매드스탬프 - 포토인생 네컷 앨범 (네컷포토앨범 · 서울오빠 배송형)",
@@ -4366,6 +4573,10 @@
     },
     {
       "id": "cloudreview_nonslip_socks",
+
+      "valueWon": 14500,
+      "valueKind": "기재",
+      "valueNote": "논슬립 그라운드핏 양말 14,500원 상당(meta)",
       "src": "클라우드리뷰",
       "tag": "당첨",
       "title": "[배송형] 논슬립 양말 1SET — 논슬립 그라운드핏 양말 (클라우드리뷰)",
@@ -4548,6 +4759,10 @@
     },
     {
       id: "stylec_interior_guidebook",
+
+      valueWon: null,
+      valueKind: "미산정",
+      valueNote: "디지털 가이드북 정가 미표기(별도 1:1 상담 30만 원 상당 권 미이용)",
       src: "스타일씨",
       tag: "당첨",
       title: "[스타일씨 #175525] 인테리어·리모델링 맞춤 가이드북 (㈜하우즈 HHAUZ · 제공형)",
@@ -4629,6 +4844,10 @@
     },
     {
       id: "ohmyblog_cococlean",
+
+      valueWon: 11000,
+      valueKind: "웹",
+      valueNote: "코코클린 코세척기 20포세트 정가 11,000원(공식몰 판매가 9,500원)",
       src: "오마이블로그",
       tag: "당첨",
       title: "[오마이블로그] 코코클린 코세척기 20개세트 (코세척기 1개 + 분말 20포)",
@@ -4716,6 +4935,10 @@
     },
     {
       id: "revu_coconail",
+
+      valueWon: 45000,
+      valueKind: "웹",
+      valueNote: "레뷰 5,000P + 겨울 디자인 패디 40,000원(공개 발 젤페디 40,000원 기준)",
       src: "레뷰",
       tag: "당첨",
       title: "[성남] 코코네일_정자역 (B. 겨울 디자인 패디 + 레뷰 5,000P)",
@@ -4778,6 +5001,10 @@
     },
     {
       id: "popomon_drdentray_371082",
+
+      valueWon: 19000,
+      valueKind: "기재",
+      valueNote: "원샷 가글 1병 1.9만 원 상당(meta)",
       src: "포포몬",
       tag: "당첨",
       title: "[기타] 닥터덴트레이 원샷 가글 1병 (1.9만 원 상당 · 블로그+클립 · 배송형)",
@@ -4887,6 +5114,10 @@
     },
     {
       id: "revu_ellaesthetic",
+
+      valueWon: 150000,
+      valueKind: "웹",
+      valueNote: "얼굴 윤곽관리 회원가 150,000원(공개 메뉴 · 비회원 180,000원)",
       src: "레뷰",
       tag: "당첨",
       title: "[분당] 엘라에스테틱 (윤곽관리·등슬리밍·복부슬리밍·하체슬리밍 중 택 1)",
@@ -4999,6 +5230,10 @@
     },
     {
       id: "brandconnect_opera_liptint",
+
+      valueWon: 44000,
+      valueKind: "기재",
+      valueNote: "립틴트 데일리 2종 B 44,000원 상당(meta)",
       src: "브랜드커넥트",
       tag: "당첨",
       title: "[오페라] 립틴트 데일리 2종 B (06 핑크레드 · 21 더스티로즈 · 44,000원 상당 · 블로그 1건)",
@@ -5076,6 +5311,10 @@
     },
     {
       id: "stylec_olbas_pillow_mist_178239",
+
+      valueWon: 12900,
+      valueKind: "웹",
+      valueNote: "OLBAS 올바스 미스트 10ml 판매가 12,900원(모움몰 · 스마트픽 12/27)",
       src: "스타일씨",
       tag: "당첨",
       title: "[NEW] 이제 뿌리는 올바스! 아로마오일 올바스 신제품 필로우 미스트 <블로그 체험단> (제공형)",
@@ -5183,6 +5422,10 @@
     },
     {
       id: "chvu_207721",
+
+      valueWon: 49000,
+      valueKind: "웹",
+      valueNote: "정상가 49,000원(현대Hmall·29CM·SSF · 할인가 40,670원)",
       src: "체험뷰",
       tag: "당첨",
       title: "VZ 플로우 레더 라벨 헤어리 니트 바라클라바 (바잘 VARZAR · 3colors · 희망 컬러 블랙 · 배송형 · 체험뷰 207721)",
@@ -5281,6 +5524,10 @@
     },
     {
       id: "popomon_james_pilsa",
+
+      valueWon: 30000,
+      valueKind: "기재",
+      valueNote: "JAMES필사 5일치 체험권 3만 원 상당(meta)",
       src: "포포몬",
       tag: "당첨",
       title: "[기타] JAMES필사 (일본어/영어 필사 5일치 체험권 · 3만 원 상당 · 블로그 · 배송형)",
@@ -5390,6 +5637,10 @@
     },
     {
       id: "reviewnote_gowonjang_bundang",
+
+      valueWon: 88000,
+      valueKind: "기재",
+      valueNote: "수분가득 물방울 케어 8.8만 원 상당(확정 시술 · 다른 옵션 6.6만)",
       src: "리뷰노트",
       tag: "당첨",
       title: "[경기/성남시] 고원장의모공세척테라피 분당점 (모공세척케어 6.6만 원 or 수분가득 물방울 케어 8.8만 원 중 택1 체험권 · 방문형)",
@@ -5768,7 +6019,14 @@
 
     var searchText = [w.src, w.tag, w.title].concat(w.meta).concat([w.period || "", guideText]).join(" ").toLowerCase();
 
-    var detailInner = '<div class="meta">' + meta + period + telLine + "</div>" +
+    var worthLine = (typeof w.valueWon === "number" || w.valueKind)
+      ? '<div class="worth-line">' + (typeof w.valueWon === "number"
+          ? "<b>💰 혜택 " + fmtWon(w.valueWon) + "</b>" + (w.valueKind ? '<span class="worth-kind">' + esc(w.valueKind) + "</span>" : "")
+          : "<b>💰 혜택 미산정</b>" + (w.valueKind ? '<span class="worth-kind">' + esc(w.valueKind) + "</span>" : "")) +
+        (w.valueNote ? '<span class="worth-linenote">' + esc(w.valueNote) + "</span>" : "") + "</div>"
+      : "";
+
+    var detailInner = worthLine + '<div class="meta">' + meta + period + telLine + "</div>" +
       (w.callout ? '<div class="callout">⚠️ ' + esc(w.callout) + "</div>" : "") +
       guide;
 
@@ -6205,6 +6463,51 @@
     if (todaySec) todaySec.setAttribute("hidden", "");
   }
 
+  /* ---------- 혜택 금액 (WINNERS의 valueWon·valueKind에서 자동 집계) ---------- */
+  function fmtWon(n) {
+    return Number(n).toLocaleString("ko-KR") + "원";
+  }
+  function manText(n) {
+    var man = Math.round(n / 10000);
+    return man.toLocaleString("ko-KR") + "만 원";
+  }
+  function worthName(w) {
+    return String(w.title || w.id).replace(/^\[[^\]]+\]\s*/, "").split(" (")[0].split(" ·")[0].trim();
+  }
+  function refreshWorth() {
+    var conf = 0, confN = 0, est = 0, estN = 0, miss = [], all = 0, valued = 0;
+    WINNERS.forEach(function (w) {
+      if (typeof w.valueWon === "number" && w.valueWon > 0) {
+        valued++; all += w.valueWon;
+        if (w.valueKind === "기재") { conf += w.valueWon; confN++; }
+        else { est += w.valueWon; estN++; }
+      } else {
+        miss.push(w);
+      }
+    });
+    var n = WINNERS.length;
+    var stVal = document.getElementById("stWinnerVal");
+    if (stVal) stVal.textContent = "약 " + manText(all) + " 상당";
+
+    var total = document.getElementById("worthTotal");
+    var sub = document.getElementById("worthSub");
+    var body = document.getElementById("worthBody");
+    if (!total || !sub || !body) return;
+
+    total.textContent = "약 " + manText(all) + " 상당";
+    sub.textContent = valued + "/" + n + "건 산정 · 확정 " + manText(conf) + " + 추정 " + manText(est);
+
+    var missNames = miss.map(worthName).join(" · ");
+    body.innerHTML =
+      '<ul class="worth-list">' +
+        "<li><span>확정 · 기록에 금액 기재</span><b>" + confN + "건 · " + fmtWon(conf) + "</b></li>" +
+        "<li><span>추정 · 웹 확인·요금표 계산</span><b>" + estN + "건 · " + fmtWon(est) + "</b></li>" +
+        "<li><span>미산정</span><b>" + miss.length + "건</b></li>" +
+      "</ul>" +
+      (miss.length ? '<p class="worth-miss">미산정: ' + esc(missNames) + "</p>" : "") +
+      '<p class="worth-note">포인트 1P=1원 · 원고료·교환권은 세금 공제 전 액면 기준 · 추정은 공개 판매가·요금표로 확인한 금액이에요. 항목별 산출 근거는 각 카드 ‘세부 내용’의 💰 혜택 줄에 있어요.</p>';
+  }
+
   /* ---------- 진행률 ---------- */
   function refreshProg() {
     WINNERS.forEach(function (w) {
@@ -6230,6 +6533,7 @@
     stW.innerHTML = WINNERS.length + "<small>건</small>";
     document.getElementById("stWinnerSub").textContent = left === 0 ? "전부 완료 🎉" : "남은 체크 " + left + "개";
 
+    refreshWorth();
     refreshDeliveryProg();
   }
 
